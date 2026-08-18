@@ -4,7 +4,6 @@ import type { Owner } from '@/entities'
 import { OwnerUseCases } from '@/usecases'
 import {
   getOwnerRepository,
-  getBankAccountRepository,
   getPaymentTemplateRepository,
   getPaymentRepository,
 } from '@/adapters/repositories/repository-provider'
@@ -13,7 +12,6 @@ import { useNotificationStore } from './notification-store'
 function createUseCases() {
   return new OwnerUseCases(
     getOwnerRepository(),
-    getBankAccountRepository(),
     getPaymentTemplateRepository(),
     getPaymentRepository(),
   )

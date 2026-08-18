@@ -8,7 +8,6 @@ export interface Payment {
   dueDateDay?: number
   value: number
   status: PaymentStatus
-  bankAccountId: string
   ownerId: string
   categoryId: string
   notes?: string
@@ -23,7 +22,6 @@ export interface CreatePaymentInput {
   dueDateDay?: number
   value: number
   status?: PaymentStatus
-  bankAccountId: string
   ownerId: string
   categoryId: string
   notes?: string

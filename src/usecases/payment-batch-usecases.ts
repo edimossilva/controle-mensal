@@ -1,6 +1,6 @@
 import type { PaymentBatch, CreatePaymentBatchInput } from '@/entities'
 import { createPaymentBatch } from '@/entities'
-import type { PaymentBatchRepository, PaymentRepository, BankAccountRepository } from './ports'
+import type { PaymentBatchRepository, PaymentRepository } from './ports'
 
 interface UseCaseResult {
   success: boolean
@@ -11,7 +11,6 @@ export class PaymentBatchUseCases {
   constructor(
     private batchRepo: PaymentBatchRepository,
     private paymentRepo: PaymentRepository,
-    private bankAccountRepo: BankAccountRepository,
   ) {}
 
   getAll(): PaymentBatch[] {
@@ -45,7 +44,6 @@ export class PaymentBatchUseCases {
       payment.status = 'paid'
       payment.updatedAt = new Date()
       this.paymentRepo.update(payment)
-      this.applyBalanceEffect(payment)
     }
 
     return { success: true, batch }
@@ -58,13 +56,5 @@ export class PaymentBatchUseCases {
     }
     this.batchRepo.delete(id)
     return { success: true }
-  }
-
-  private applyBalanceEffect(payment: { bankAccountId: string; value: number }): void {
-    const account = this.bankAccountRepo.getById(payment.bankAccountId)
-    if (account) {
-      account.currentBalance -= payment.value
-      this.bankAccountRepo.update(account)
-    }
   }
 }

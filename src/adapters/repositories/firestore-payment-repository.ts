@@ -12,7 +12,6 @@ function serialize(payment: Payment): DocumentData {
     dueDateDay: payment.dueDateDay ?? null,
     value: payment.value,
     status: payment.status,
-    bankAccountId: payment.bankAccountId,
     ownerId: payment.ownerId,
     categoryId: payment.categoryId,
     notes: payment.notes ?? null,
@@ -30,7 +29,6 @@ function deserialize(data: DocumentData): Payment {
     dueDateDay: (data.dueDateDay as number) ?? undefined,
     value: data.value as number,
     status: data.status as PaymentStatus,
-    bankAccountId: data.bankAccountId as string,
     ownerId: data.ownerId as string,
     categoryId: (data.categoryId as string) ?? '',
     notes: (data.notes as string) ?? undefined,
@@ -49,10 +47,6 @@ export class FirestorePaymentRepository
 
   getByTemplateId(templateId: string): Payment[] {
     return this.getAll().filter((p) => p.templateId === templateId)
-  }
-
-  getByBankAccountId(bankAccountId: string): Payment[] {
-    return this.getAll().filter((p) => p.bankAccountId === bankAccountId)
   }
 
   getByOwnerId(ownerId: string): Payment[] {

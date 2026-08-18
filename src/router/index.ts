@@ -30,41 +30,6 @@ const router = createRouter({
       component: () => import('@/views/owners/OwnerFormView.vue'),
     },
     {
-      path: '/bank-accounts',
-      name: 'bank-account-list',
-      component: () => import('@/views/bank-accounts/BankAccountListView.vue'),
-    },
-    {
-      path: '/bank-accounts/new',
-      name: 'bank-account-create',
-      component: () => import('@/views/bank-accounts/BankAccountFormView.vue'),
-    },
-    {
-      path: '/bank-accounts/:id/edit',
-      name: 'bank-account-edit',
-      component: () => import('@/views/bank-accounts/BankAccountFormView.vue'),
-    },
-    {
-      path: '/bank-accounts/:id/history',
-      name: 'bank-account-history',
-      component: () => import('@/views/bank-accounts/BankAccountHistoryView.vue'),
-    },
-    {
-      path: '/transactions',
-      name: 'transaction-list',
-      component: () => import('@/views/transactions/TransactionListView.vue'),
-    },
-    {
-      path: '/transactions/new',
-      name: 'transaction-create',
-      component: () => import('@/views/transactions/TransactionFormView.vue'),
-    },
-    {
-      path: '/transactions/:id/edit',
-      name: 'transaction-edit',
-      component: () => import('@/views/transactions/TransactionFormView.vue'),
-    },
-    {
       path: '/payment-categories',
       name: 'payment-category-list',
       component: () => import('@/views/payment-categories/PaymentCategoryListView.vue'),

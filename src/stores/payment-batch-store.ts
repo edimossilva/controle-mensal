@@ -5,16 +5,11 @@ import { PaymentBatchUseCases } from '@/usecases'
 import {
   getPaymentBatchRepository,
   getPaymentRepository,
-  getBankAccountRepository,
 } from '@/adapters/repositories/repository-provider'
 import { useNotificationStore } from './notification-store'
 
 function createUseCases() {
-  return new PaymentBatchUseCases(
-    getPaymentBatchRepository(),
-    getPaymentRepository(),
-    getBankAccountRepository(),
-  )
+  return new PaymentBatchUseCases(getPaymentBatchRepository(), getPaymentRepository())
 }
 
 export const usePaymentBatchStore = defineStore('paymentBatch', () => {

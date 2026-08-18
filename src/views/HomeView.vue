@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useBankAccountStore } from '@/stores/bank-account-store'
 import { usePaymentStore } from '@/stores/payment-store'
 import { usePaymentCategoryStore } from '@/stores/payment-category-store'
 import { usePaymentBatchStore } from '@/stores/payment-batch-store'
 import type { PaymentStatus } from '@/entities/payment'
 import { formatCurrency } from '@/utils/currency'
 
-const bankAccountStore = useBankAccountStore()
 const paymentStore = usePaymentStore()
 const categoryStore = usePaymentCategoryStore()
 const batchStore = usePaymentBatchStore()
@@ -17,8 +15,18 @@ const filterYear = ref(now.getFullYear())
 const filterMonth = ref(now.getMonth())
 
 const MONTH_NAMES = [
-  'Janeiro', 'Fevereiro', 'Marco', 'Abril', 'Maio', 'Junho',
-  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+  'Janeiro',
+  'Fevereiro',
+  'Marco',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
 ]
 
 const STATUS_LABELS: Record<PaymentStatus, string> = {
@@ -28,7 +36,6 @@ const STATUS_LABELS: Record<PaymentStatus, string> = {
 }
 
 onMounted(() => {
-  bankAccountStore.loadAll()
   paymentStore.loadAll()
   categoryStore.loadAll()
   batchStore.loadAll()
@@ -56,11 +63,6 @@ const monthProgress = computed(() => {
   if (total === 0) return 0
   return Math.round(((monthPaid.value.length + monthSkipped.value.length) / total) * 100)
 })
-
-// ── Bank accounts ───────────────────────────────────────────────
-const totalBalance = computed(() =>
-  bankAccountStore.accounts.reduce((s, a) => s + a.currentBalance, 0),
-)
 
 // ── Category breakdown (current month) ──────────────────────────
 const categoryBreakdown = computed(() => {
@@ -100,9 +102,7 @@ const overduePayments = computed(() => {
 
 // ── Recent batches ──────────────────────────────────────────────
 const recentBatches = computed(() =>
-  [...batchStore.batches]
-    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-    .slice(0, 5),
+  [...batchStore.batches].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, 5),
 )
 
 function batchTotal(paymentIds: string[]): number {
@@ -118,14 +118,26 @@ function batchTotal(paymentIds: string[]): number {
     <h1 class="!mb-0">Controle Mensal</h1>
     <div class="flex gap-3 items-center">
       <div class="flex items-center gap-1.5">
-        <label for="homeMonth" class="!mb-0 text-[0.8125rem] font-medium text-text-muted">Mes</label>
-        <select id="homeMonth" v-model.number="filterMonth" class="!w-auto !py-1 !px-2 text-[0.8125rem]">
-          <option v-for="(name, index) in MONTH_NAMES" :key="index" :value="index">{{ name }}</option>
+        <label for="homeMonth" class="!mb-0 text-[0.8125rem] font-medium text-text-muted"
+          >Mes</label
+        >
+        <select
+          id="homeMonth"
+          v-model.number="filterMonth"
+          class="!w-auto !py-1 !px-2 text-[0.8125rem]"
+        >
+          <option v-for="(name, index) in MONTH_NAMES" :key="index" :value="index">
+            {{ name }}
+          </option>
         </select>
       </div>
       <div class="flex items-center gap-1.5">
         <label for="homeYear" class="!mb-0 text-[0.8125rem] font-medium text-text-muted">Ano</label>
-        <select id="homeYear" v-model.number="filterYear" class="!w-auto !py-1 !px-2 text-[0.8125rem]">
+        <select
+          id="homeYear"
+          v-model.number="filterYear"
+          class="!w-auto !py-1 !px-2 text-[0.8125rem]"
+        >
           <option v-for="y in 6" :key="y" :value="now.getFullYear() - 3 + y">
             {{ now.getFullYear() - 3 + y }}
           </option>
@@ -137,15 +149,9 @@ function batchTotal(paymentIds: string[]): number {
   <!-- ── Summary cards ──────────────────────────────────────────── -->
   <div class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4 mt-6">
     <div class="dash-card">
-      <p class="order-first mb-1 text-[0.8125rem] text-text-muted font-medium uppercase tracking-[0.04em]">
-        Saldo total
-      </p>
-      <h2 class="text-2xl font-bold text-primary break-words !mb-1 !tracking-normal">
-        {{ formatCurrency(totalBalance) }}
-      </h2>
-    </div>
-    <div class="dash-card">
-      <p class="order-first mb-1 text-[0.8125rem] text-text-muted font-medium uppercase tracking-[0.04em]">
+      <p
+        class="order-first mb-1 text-[0.8125rem] text-text-muted font-medium uppercase tracking-[0.04em]"
+      >
         Pago este mes
       </p>
       <h2 class="text-2xl font-bold text-success break-words !mb-1 !tracking-normal">
@@ -154,7 +160,9 @@ function batchTotal(paymentIds: string[]): number {
       <span class="text-xs text-text-muted mt-0.5">{{ monthPaid.length }} pagamento(s)</span>
     </div>
     <div class="dash-card">
-      <p class="order-first mb-1 text-[0.8125rem] text-text-muted font-medium uppercase tracking-[0.04em]">
+      <p
+        class="order-first mb-1 text-[0.8125rem] text-text-muted font-medium uppercase tracking-[0.04em]"
+      >
         Pendente este mes
       </p>
       <h2 class="text-2xl font-bold text-warning break-words !mb-1 !tracking-normal">
@@ -163,7 +171,9 @@ function batchTotal(paymentIds: string[]): number {
       <span class="text-xs text-text-muted mt-0.5">{{ monthPending.length }} pagamento(s)</span>
     </div>
     <div class="dash-card">
-      <p class="order-first mb-1 text-[0.8125rem] text-text-muted font-medium uppercase tracking-[0.04em]">
+      <p
+        class="order-first mb-1 text-[0.8125rem] text-text-muted font-medium uppercase tracking-[0.04em]"
+      >
         Total do mes
       </p>
       <h2 class="text-2xl font-bold text-primary break-words !mb-1 !tracking-normal">
@@ -187,26 +197,6 @@ function batchTotal(paymentIds: string[]): number {
       <span>
         {{ monthPaid.length + monthSkipped.length }} / {{ monthPayments.length }} resolvidos
       </span>
-    </div>
-  </section>
-
-  <!-- ── Bank accounts ──────────────────────────────────────────── -->
-  <section v-if="bankAccountStore.accounts.length > 0" class="dash-section">
-    <h2 class="text-[0.9375rem] font-semibold mb-4 !tracking-normal">Contas</h2>
-    <div class="flex flex-col gap-2">
-      <div
-        v-for="account in bankAccountStore.accounts"
-        :key="account.id"
-        class="flex items-center justify-between px-3 py-2 bg-black/[0.03] rounded-sm"
-      >
-        <span class="text-sm font-medium text-text-secondary">{{ account.name }}</span>
-        <span
-          class="text-sm font-semibold"
-          :class="account.currentBalance < 0 ? 'text-danger' : 'text-success'"
-        >
-          {{ formatCurrency(account.currentBalance) }}
-        </span>
-      </div>
     </div>
   </section>
 

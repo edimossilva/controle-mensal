@@ -14,13 +14,14 @@ async function handleSignOut() {
 <template>
   <nav class="bg-bg-subtle border-b border-border sticky top-0 z-100 backdrop-blur-[12px]">
     <div class="max-w-5xl mx-auto px-6 flex items-center gap-8 h-14">
-      <RouterLink to="/" class="text-base font-bold tracking-[0.04em] text-primary no-underline shrink-0">
+      <RouterLink
+        to="/"
+        class="text-base font-bold tracking-[0.04em] text-primary no-underline shrink-0"
+      >
         CM
       </RouterLink>
       <div class="flex items-center gap-1 overflow-x-auto flex-1">
         <RouterLink to="/owners" class="nav-link">Titulares</RouterLink>
-        <RouterLink to="/bank-accounts" class="nav-link">Contas</RouterLink>
-        <RouterLink to="/transactions" class="nav-link">Transacoes</RouterLink>
         <RouterLink to="/payment-categories" class="nav-link">Categorias</RouterLink>
         <RouterLink to="/payment-templates" class="nav-link">Modelos</RouterLink>
         <RouterLink to="/payments" class="nav-link">Pagamentos</RouterLink>
@@ -38,7 +39,9 @@ async function handleSignOut() {
           class="w-7 h-7 rounded-full"
           referrerpolicy="no-referrer"
         />
-        <span class="text-[0.8125rem] text-text-secondary whitespace-nowrap max-w-[120px] overflow-hidden text-ellipsis">
+        <span
+          class="text-[0.8125rem] text-text-secondary whitespace-nowrap max-w-[120px] overflow-hidden text-ellipsis"
+        >
           {{ authStore.user.displayName }}
         </span>
         <button

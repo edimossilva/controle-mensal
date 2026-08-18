@@ -5,7 +5,6 @@ import { PaymentUseCases } from '@/usecases'
 import {
   getPaymentRepository,
   getPaymentTemplateRepository,
-  getBankAccountRepository,
   getOwnerRepository,
   getPaymentCategoryRepository,
 } from '@/adapters/repositories/repository-provider'
@@ -15,7 +14,6 @@ function createUseCases() {
   return new PaymentUseCases(
     getPaymentRepository(),
     getPaymentTemplateRepository(),
-    getBankAccountRepository(),
     getOwnerRepository(),
     getPaymentCategoryRepository(),
   )
@@ -66,9 +64,8 @@ export const usePaymentStore = defineStore('payment', () => {
   function generateFromTemplates(
     year: number,
     month: number,
-    bankAccountId: string,
   ): { created: number; skipped: number } | null {
-    const result = createUseCases().generateFromTemplates(year, month, bankAccountId)
+    const result = createUseCases().generateFromTemplates(year, month)
     error.value = result.error ?? null
     if (result.success) loadAll()
     return result.success ? { created: result.created, skipped: result.skipped } : null

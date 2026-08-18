@@ -3,7 +3,6 @@ import { ref, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { usePaymentStore } from '@/stores/payment-store'
 import { usePaymentTemplateStore } from '@/stores/payment-template-store'
-import { useBankAccountStore } from '@/stores/bank-account-store'
 import { useOwnerStore } from '@/stores/owner-store'
 import { usePaymentCategoryStore } from '@/stores/payment-category-store'
 import { useEntityForm } from '@/composables/use-entity-form'
@@ -12,7 +11,6 @@ import type { PaymentStatus } from '@/entities'
 
 const store = usePaymentStore()
 const templateStore = usePaymentTemplateStore()
-const bankAccountStore = useBankAccountStore()
 const ownerStore = useOwnerStore()
 const categoryStore = usePaymentCategoryStore()
 const router = useRouter()
@@ -24,14 +22,12 @@ const paymentDate = ref(new Date().toISOString().slice(0, 10))
 const dueDateDay = ref<number | undefined>()
 const value = ref(0)
 const status = ref<PaymentStatus>('pending')
-const bankAccountId = ref('')
 const ownerId = ref('')
 const categoryId = ref('')
 const notes = ref('')
 
 onMounted(() => {
   templateStore.loadAll()
-  bankAccountStore.loadAll()
   ownerStore.loadAll()
   categoryStore.loadAll()
 })
@@ -54,7 +50,6 @@ watch(existing, (entity) => {
     dueDateDay.value = entity.dueDateDay
     value.value = entity.value
     status.value = entity.status
-    bankAccountId.value = entity.bankAccountId
     ownerId.value = entity.ownerId
     categoryId.value = entity.categoryId
     notes.value = entity.notes ?? ''
@@ -73,7 +68,6 @@ function handleSubmit() {
       dueDateDay: dueDateDay.value,
       value: value.value,
       status: status.value,
-      bankAccountId: bankAccountId.value,
       ownerId: ownerId.value,
       categoryId: categoryId.value,
       notes: notes.value || undefined,
@@ -86,7 +80,6 @@ function handleSubmit() {
       dueDateDay: dueDateDay.value,
       value: value.value,
       status: status.value,
-      bankAccountId: bankAccountId.value,
       ownerId: ownerId.value,
       categoryId: categoryId.value,
       notes: notes.value || undefined,
@@ -94,7 +87,6 @@ function handleSubmit() {
   }
 
   if (store.error) return
-  bankAccountStore.loadAll()
   router.push('/payments')
 }
 </script>
@@ -133,15 +125,6 @@ function handleSubmit() {
         <option value="" disabled>Selecione um titular</option>
         <option v-for="owner in ownerStore.owners" :key="owner.id" :value="owner.id">
           {{ owner.name }}
-        </option>
-      </select>
-    </div>
-    <div class="form-group">
-      <label for="bankAccountId">Conta Bancaria</label>
-      <select id="bankAccountId" v-model="bankAccountId" required>
-        <option value="" disabled>Selecione uma conta</option>
-        <option v-for="account in bankAccountStore.accounts" :key="account.id" :value="account.id">
-          {{ account.name }}
         </option>
       </select>
     </div>

@@ -20,7 +20,7 @@ Deployed via Firebase Hosting (`firebase.json` serves `dist/` as an SPA). Firest
 
 ## What This App Is
 
-A personal monthly-finance tracker (UI text is in **Brazilian Portuguese**). Domain entities: owners (titulares), bank accounts, transactions, payment categories, payment templates (modelos), payments, and payment batches. Data is stored per-user in Firestore under `users/{uid}/{collection}/{docId}`, with Google sign-in via Firebase Auth.
+A personal monthly-finance tracker (UI text is in **Brazilian Portuguese**). Domain entities: owners (titulares), payment categories, payment templates (modelos), payments, and payment batches. Data is stored per-user in Firestore under `users/{uid}/{collection}/{docId}`, with Google sign-in via Firebase Auth.
 
 ## Architecture
 

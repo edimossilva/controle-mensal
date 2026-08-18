@@ -3,39 +3,39 @@ import { computed, onMounted, ref } from 'vue'
 import { usePaymentBatchStore } from '@/stores/payment-batch-store'
 import { usePaymentStore } from '@/stores/payment-store'
 import { usePaymentTemplateStore } from '@/stores/payment-template-store'
-import { useTransactionStore } from '@/stores/transaction-store'
-import { useBankAccountStore } from '@/stores/bank-account-store'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { formatCurrency } from '@/utils/currency'
 
 const batchStore = usePaymentBatchStore()
 const paymentStore = usePaymentStore()
 const templateStore = usePaymentTemplateStore()
-const transactionStore = useTransactionStore()
-const bankAccountStore = useBankAccountStore()
 const confirmDialog = ref<InstanceType<typeof ConfirmDialog>>()
 const pendingDeleteId = ref<string>()
 const expandedBatchId = ref<string | null>(null)
-
-const transactionBatchId = ref<string | null>(null)
-const txOriginAccountId = ref('')
-const txDestinationAccountId = ref('')
-const txError = ref<string | null>(null)
 
 const now = new Date()
 const filterYear = ref(now.getFullYear())
 const filterMonth = ref(now.getMonth())
 
 const MONTH_NAMES = [
-  'Janeiro', 'Fevereiro', 'Marco', 'Abril', 'Maio', 'Junho',
-  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+  'Janeiro',
+  'Fevereiro',
+  'Marco',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
 ]
 
 onMounted(() => {
   batchStore.loadAll()
   paymentStore.loadAll()
   templateStore.loadAll()
-  bankAccountStore.loadAll()
 })
 
 function formatDate(date: Date): string {
@@ -43,9 +43,7 @@ function formatDate(date: Date): string {
 }
 
 function batchPayments(paymentIds: string[]) {
-  return paymentIds
-    .map((id) => paymentStore.getById(id))
-    .filter((p) => p !== undefined)
+  return paymentIds.map((id) => paymentStore.getById(id)).filter((p) => p !== undefined)
 }
 
 function batchTotal(paymentIds: string[]): number {
@@ -55,8 +53,7 @@ function batchTotal(paymentIds: string[]): number {
 const filteredBatches = computed(() =>
   [...batchStore.batches]
     .filter(
-      (b) =>
-        b.date.getFullYear() === filterYear.value && b.date.getMonth() === filterMonth.value,
+      (b) => b.date.getFullYear() === filterYear.value && b.date.getMonth() === filterMonth.value,
     )
     .sort((a, b) => b.date.getTime() - a.date.getTime()),
 )
@@ -75,49 +72,6 @@ function handleDelete() {
     batchStore.remove(pendingDeleteId.value)
   }
 }
-
-function openTransactionForm(batchId: string) {
-  transactionBatchId.value = batchId
-  txOriginAccountId.value = ''
-  txDestinationAccountId.value = ''
-  txError.value = null
-}
-
-function cancelTransaction() {
-  transactionBatchId.value = null
-}
-
-function handleCreateTransaction(batchId: string) {
-  txError.value = null
-  const batch = batchStore.getById(batchId)
-  if (!batch) return
-
-  if (!txOriginAccountId.value || !txDestinationAccountId.value) {
-    txError.value = 'Selecione as contas de origem e destino.'
-    return
-  }
-  if (txOriginAccountId.value === txDestinationAccountId.value) {
-    txError.value = 'Contas de origem e destino devem ser diferentes.'
-    return
-  }
-
-  const amount = batchTotal(batch.paymentIds)
-  const success = transactionStore.create({
-    name: batch.name,
-    description: `Lote: ${batch.name} (${batch.paymentIds.length} pagamentos)`,
-    amount,
-    originAccountId: txOriginAccountId.value,
-    destinationAccountId: txDestinationAccountId.value,
-    date: batch.date,
-  })
-
-  if (success) {
-    transactionBatchId.value = null
-    bankAccountStore.loadAll()
-  } else {
-    txError.value = transactionStore.error
-  }
-}
 </script>
 
 <template>
@@ -125,14 +79,28 @@ function handleCreateTransaction(batchId: string) {
     <h1 class="!mb-0">Lotes de Pagamento</h1>
     <div class="flex gap-3 items-center">
       <div class="flex items-center gap-1.5">
-        <label for="batchMonth" class="!mb-0 text-[0.8125rem] font-medium text-text-muted">Mes</label>
-        <select id="batchMonth" v-model.number="filterMonth" class="!w-auto !py-1 !px-2 text-[0.8125rem]">
-          <option v-for="(name, index) in MONTH_NAMES" :key="index" :value="index">{{ name }}</option>
+        <label for="batchMonth" class="!mb-0 text-[0.8125rem] font-medium text-text-muted"
+          >Mes</label
+        >
+        <select
+          id="batchMonth"
+          v-model.number="filterMonth"
+          class="!w-auto !py-1 !px-2 text-[0.8125rem]"
+        >
+          <option v-for="(name, index) in MONTH_NAMES" :key="index" :value="index">
+            {{ name }}
+          </option>
         </select>
       </div>
       <div class="flex items-center gap-1.5">
-        <label for="batchYear" class="!mb-0 text-[0.8125rem] font-medium text-text-muted">Ano</label>
-        <select id="batchYear" v-model.number="filterYear" class="!w-auto !py-1 !px-2 text-[0.8125rem]">
+        <label for="batchYear" class="!mb-0 text-[0.8125rem] font-medium text-text-muted"
+          >Ano</label
+        >
+        <select
+          id="batchYear"
+          v-model.number="filterYear"
+          class="!w-auto !py-1 !px-2 text-[0.8125rem]"
+        >
           <option v-for="y in 6" :key="y" :value="now.getFullYear() - 3 + y">
             {{ now.getFullYear() - 3 + y }}
           </option>
@@ -155,7 +123,9 @@ function handleCreateTransaction(batchId: string) {
       >
         <div class="flex items-center gap-2.5">
           <h2 class="text-[0.9375rem] font-semibold !mb-0 !tracking-normal">{{ batch.name }}</h2>
-          <span class="text-xs font-semibold text-text-muted bg-black/[0.04] px-2 py-0.5 rounded-full">
+          <span
+            class="text-xs font-semibold text-text-muted bg-black/[0.04] px-2 py-0.5 rounded-full"
+          >
             {{ batch.paymentIds.length }} pagamento(s)
           </span>
         </div>
@@ -164,18 +134,7 @@ function handleCreateTransaction(batchId: string) {
           <span class="text-sm font-semibold text-text-secondary">
             {{ formatCurrency(batchTotal(batch.paymentIds)) }}
           </span>
-          <button
-            type="button"
-            class="btn-link"
-            @click.stop="openTransactionForm(batch.id)"
-          >
-            Criar transacao
-          </button>
-          <button
-            type="button"
-            class="btn-link danger"
-            @click.stop="confirmDelete(batch.id)"
-          >
+          <button type="button" class="btn-link danger" @click.stop="confirmDelete(batch.id)">
             Excluir
           </button>
           <span
@@ -199,7 +158,13 @@ function handleCreateTransaction(batchId: string) {
           </thead>
           <tbody>
             <tr v-for="payment in batchPayments(batch.paymentIds)" :key="payment.id">
-              <td>{{ payment.templateId ? (templateStore.getById(payment.templateId)?.name ?? payment.templateId) : payment.id.slice(0, 8) }}</td>
+              <td>
+                {{
+                  payment.templateId
+                    ? (templateStore.getById(payment.templateId)?.name ?? payment.templateId)
+                    : payment.id.slice(0, 8)
+                }}
+              </td>
               <td>{{ formatCurrency(payment.value) }}</td>
               <td>{{ formatDate(payment.paymentDate) }}</td>
               <td>{{ payment.status }}</td>
@@ -211,51 +176,6 @@ function handleCreateTransaction(batchId: string) {
             </tr>
           </tbody>
         </table>
-
-        <div v-if="transactionBatchId === batch.id" class="p-4 px-5 border-t border-border bg-bg-subtle">
-          <h3 class="text-sm font-semibold mb-3">Criar transacao a partir do lote</h3>
-          <div class="flex items-end gap-4 flex-wrap">
-            <div class="form-group !mb-0 flex-1 min-w-[140px]">
-              <label>Valor</label>
-              <input type="text" :value="formatCurrency(batchTotal(batch.paymentIds))" disabled />
-            </div>
-            <div class="form-group !mb-0 flex-1 min-w-[140px]">
-              <label>Conta de origem</label>
-              <select v-model="txOriginAccountId" required>
-                <option value="" disabled>Selecione</option>
-                <option
-                  v-for="account in bankAccountStore.accounts"
-                  :key="account.id"
-                  :value="account.id"
-                >
-                  {{ account.name }}
-                </option>
-              </select>
-            </div>
-            <div class="form-group !mb-0 flex-1 min-w-[140px]">
-              <label>Conta de destino</label>
-              <select v-model="txDestinationAccountId" required>
-                <option value="" disabled>Selecione</option>
-                <option
-                  v-for="account in bankAccountStore.accounts"
-                  :key="account.id"
-                  :value="account.id"
-                >
-                  {{ account.name }}
-                </option>
-              </select>
-            </div>
-            <div class="flex gap-2 shrink-0">
-              <button type="button" class="btn" @click="handleCreateTransaction(batch.id)">
-                Confirmar
-              </button>
-              <button type="button" class="btn btn-secondary" @click="cancelTransaction">
-                Cancelar
-              </button>
-            </div>
-          </div>
-          <p v-if="txError" class="error">{{ txError }}</p>
-        </div>
       </div>
     </div>
   </div>

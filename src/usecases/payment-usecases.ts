@@ -3,7 +3,6 @@ import { createPayment } from '@/entities'
 import type {
   PaymentRepository,
   PaymentTemplateRepository,
-  BankAccountRepository,
   OwnerRepository,
   PaymentCategoryRepository,
 } from './ports'
@@ -18,7 +17,6 @@ export class PaymentUseCases {
   constructor(
     private paymentRepo: PaymentRepository,
     private templateRepo: PaymentTemplateRepository,
-    private bankAccountRepo: BankAccountRepository,
     private ownerRepo: OwnerRepository,
     private categoryRepo: PaymentCategoryRepository,
   ) {}
@@ -42,10 +40,6 @@ export class PaymentUseCases {
         return { success: false, error: 'Modelo nao encontrado.' }
       }
     }
-    const bankAccount = this.bankAccountRepo.getById(input.bankAccountId)
-    if (!bankAccount) {
-      return { success: false, error: 'Conta bancaria nao encontrada.' }
-    }
     const owner = this.ownerRepo.getById(input.ownerId)
     if (!owner) {
       return { success: false, error: 'Titular nao encontrado.' }
@@ -56,7 +50,6 @@ export class PaymentUseCases {
     }
     const payment = createPayment(input)
     this.paymentRepo.create(payment)
-    this.applyBalanceEffect(payment)
     return { success: true, payment }
   }
 
@@ -73,10 +66,8 @@ export class PaymentUseCases {
     if (!category) {
       return { success: false, error: 'Categoria nao encontrada.' }
     }
-    this.reverseBalanceEffect(existing)
     updated.updatedAt = new Date()
     this.paymentRepo.update(updated)
-    this.applyBalanceEffect(updated)
     return { success: true }
   }
 
@@ -85,7 +76,6 @@ export class PaymentUseCases {
     if (!payment) {
       return { success: false, error: 'Pagamento nao encontrado.' }
     }
-    this.reverseBalanceEffect(payment)
     this.paymentRepo.delete(id)
     return { success: true }
   }
@@ -93,13 +83,7 @@ export class PaymentUseCases {
   generateFromTemplates(
     year: number,
     month: number,
-    bankAccountId: string,
   ): UseCaseResult & { created: number; skipped: number } {
-    const bankAccount = this.bankAccountRepo.getById(bankAccountId)
-    if (!bankAccount) {
-      return { success: false, error: 'Conta bancaria nao encontrada.', created: 0, skipped: 0 }
-    }
-
     const templates = this.templateRepo.getAll()
     if (templates.length === 0) {
       return { success: false, error: 'Nenhum modelo cadastrado.', created: 0, skipped: 0 }
@@ -127,7 +111,6 @@ export class PaymentUseCases {
         dueDateDay: template.dueDateDay,
         value: template.value,
         status: 'pending',
-        bankAccountId,
         ownerId: template.ownerId,
         categoryId: template.categoryId,
       })
@@ -157,23 +140,5 @@ export class PaymentUseCases {
     const lastDay = new Date(year, month + 1, 0).getDate()
     const day = Math.min(dueDateDay, lastDay)
     return new Date(year, month, day)
-  }
-
-  private applyBalanceEffect(payment: Payment): void {
-    if (payment.status !== 'paid') return
-    const account = this.bankAccountRepo.getById(payment.bankAccountId)
-    if (account) {
-      account.currentBalance -= payment.value
-      this.bankAccountRepo.update(account)
-    }
-  }
-
-  private reverseBalanceEffect(payment: Payment): void {
-    if (payment.status !== 'paid') return
-    const account = this.bankAccountRepo.getById(payment.bankAccountId)
-    if (account) {
-      account.currentBalance += payment.value
-      this.bankAccountRepo.update(account)
-    }
   }
 }

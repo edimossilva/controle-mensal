@@ -1,11 +1,6 @@
 import type { Owner } from '@/entities'
 import { createOwner } from '@/entities'
-import type {
-  OwnerRepository,
-  BankAccountRepository,
-  PaymentTemplateRepository,
-  PaymentRepository,
-} from './ports'
+import type { OwnerRepository, PaymentTemplateRepository, PaymentRepository } from './ports'
 
 export interface UseCaseResult {
   success: boolean
@@ -15,7 +10,6 @@ export interface UseCaseResult {
 export class OwnerUseCases {
   constructor(
     private ownerRepo: OwnerRepository,
-    private bankAccountRepo: BankAccountRepository,
     private paymentTemplateRepo: PaymentTemplateRepository,
     private paymentRepo: PaymentRepository,
   ) {}
@@ -39,13 +33,6 @@ export class OwnerUseCases {
   }
 
   delete(id: string): UseCaseResult {
-    const accounts = this.bankAccountRepo.getByOwnerId(id)
-    if (accounts.length > 0) {
-      return {
-        success: false,
-        error: 'Não é possível excluir o titular pois existem contas vinculadas.',
-      }
-    }
     const templates = this.paymentTemplateRepo.getByOwnerId(id)
     if (templates.length > 0) {
       return {
