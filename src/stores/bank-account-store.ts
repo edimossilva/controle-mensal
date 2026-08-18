@@ -41,10 +41,14 @@ export const useBankAccountStore = defineStore('bank-account', () => {
     return result.success
   }
 
-  function update(account: BankAccount) {
-    createUseCases().update(account)
-    loadAll()
-    useNotificationStore().success('Conta bancaria atualizada com sucesso.')
+  function update(account: BankAccount): boolean {
+    const result = createUseCases().update(account)
+    error.value = result.error ?? null
+    if (result.success) {
+      loadAll()
+      useNotificationStore().success('Conta bancaria atualizada com sucesso.')
+    }
+    return result.success
   }
 
   function remove(id: string): boolean {

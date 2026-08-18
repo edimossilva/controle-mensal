@@ -1,6 +1,7 @@
 import type { Transaction, CreateTransactionInput } from '@/entities'
 import { createTransaction } from '@/entities'
 import type { TransactionRepository, BankAccountRepository } from './ports'
+import { validatePositiveAmount } from './validation'
 
 export interface UseCaseResult {
   success: boolean
@@ -22,6 +23,11 @@ export class TransactionUseCases {
   }
 
   create(input: CreateTransactionInput): UseCaseResult & { transaction?: Transaction } {
+    const amountError = validatePositiveAmount(input.amount)
+    if (amountError) {
+      return { success: false, error: amountError }
+    }
+
     const origin = this.bankAccountRepo.getById(input.originAccountId)
     const destination = this.bankAccountRepo.getById(input.destinationAccountId)
 
@@ -41,6 +47,10 @@ export class TransactionUseCases {
   }
 
   update(updated: Transaction): UseCaseResult {
+    const amountError = validatePositiveAmount(updated.amount)
+    if (amountError) {
+      return { success: false, error: amountError }
+    }
     const existing = this.transactionRepo.getById(updated.id)
     if (!existing) {
       return { success: false, error: 'Transação não encontrada.' }

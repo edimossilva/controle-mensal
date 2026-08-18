@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { useBankAccountHistoryStore } from '@/stores/bank-account-history-store'
 import { useBankAccountStore } from '@/stores/bank-account-store'
 import { useSortable } from '@/composables/use-sortable'
+import { formatCurrency } from '@/utils/currency'
 
 const route = useRoute()
 const store = useBankAccountHistoryStore()
@@ -19,10 +20,6 @@ const TYPE_LABELS: Record<string, string> = {
 
 function typeLabel(type: string): string {
   return TYPE_LABELS[type] ?? type
-}
-
-function formatCurrency(value: number): string {
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 }
 
 function formatDate(date: Date): string {

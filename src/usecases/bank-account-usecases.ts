@@ -6,6 +6,7 @@ import type {
   TransactionRepository,
   PaymentRepository,
 } from './ports'
+import { validateFiniteAmount } from './validation'
 
 export interface UseCaseResult {
   success: boolean
@@ -37,18 +38,29 @@ export class BankAccountUseCases {
     if (!owner) {
       return { success: false, error: 'Titular não encontrado.' }
     }
+    const balanceError = validateFiniteAmount(initialBalance, 'Saldo inicial')
+    if (balanceError) {
+      return { success: false, error: balanceError }
+    }
     const account = createBankAccount(name, initialBalance, ownerId)
     this.bankAccountRepo.create(account)
     return { success: true, account }
   }
 
-  update(account: BankAccount): void {
+  update(account: BankAccount): UseCaseResult {
+    const balanceError =
+      validateFiniteAmount(account.initialBalance, 'Saldo inicial') ??
+      validateFiniteAmount(account.currentBalance, 'Saldo atual')
+    if (balanceError) {
+      return { success: false, error: balanceError }
+    }
     const existing = this.bankAccountRepo.getById(account.id)
     if (existing) {
       const initialBalanceDiff = account.initialBalance - existing.initialBalance
       account.currentBalance += initialBalanceDiff
     }
     this.bankAccountRepo.update(account)
+    return { success: true }
   }
 
   delete(id: string): UseCaseResult {

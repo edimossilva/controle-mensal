@@ -5,6 +5,7 @@ import { usePaymentTemplateStore } from '@/stores/payment-template-store'
 import { useOwnerStore } from '@/stores/owner-store'
 import { usePaymentCategoryStore } from '@/stores/payment-category-store'
 import { useEntityForm } from '@/composables/use-entity-form'
+import CurrencyInput from '@/components/CurrencyInput.vue'
 
 const store = usePaymentTemplateStore()
 const ownerStore = useOwnerStore()
@@ -112,7 +113,7 @@ function handleSubmit() {
     </div>
     <div class="form-group">
       <label for="value">Valor</label>
-      <input id="value" v-model.number="value" type="number" step="0.01" min="0.01" required />
+      <CurrencyInput id="value" v-model="value" required />
     </div>
     <div class="form-group">
       <label for="dueDateDay">Dia de Vencimento</label>

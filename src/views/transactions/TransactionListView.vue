@@ -4,6 +4,7 @@ import { useTransactionStore } from '@/stores/transaction-store'
 import { useBankAccountStore } from '@/stores/bank-account-store'
 import { useSortable } from '@/composables/use-sortable'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import { formatCurrency } from '@/utils/currency'
 
 const store = useTransactionStore()
 const bankAccountStore = useBankAccountStore()
@@ -12,10 +13,6 @@ const pendingDeleteId = ref<string>()
 
 function accountName(accountId: string): string {
   return bankAccountStore.getById(accountId)?.name ?? 'Desconhecida'
-}
-
-function formatCurrency(value: number): string {
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 }
 
 function formatDate(date: Date): string {

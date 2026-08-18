@@ -7,6 +7,7 @@ import type {
   OwnerRepository,
   PaymentCategoryRepository,
 } from './ports'
+import { validatePositiveAmount } from './validation'
 
 export interface UseCaseResult {
   success: boolean
@@ -31,6 +32,10 @@ export class PaymentUseCases {
   }
 
   create(input: CreatePaymentInput): UseCaseResult & { payment?: Payment } {
+    const valueError = validatePositiveAmount(input.value)
+    if (valueError) {
+      return { success: false, error: valueError }
+    }
     if (input.templateId) {
       const template = this.templateRepo.getById(input.templateId)
       if (!template) {
@@ -56,6 +61,10 @@ export class PaymentUseCases {
   }
 
   update(updated: Payment): UseCaseResult {
+    const valueError = validatePositiveAmount(updated.value)
+    if (valueError) {
+      return { success: false, error: valueError }
+    }
     const existing = this.paymentRepo.getById(updated.id)
     if (!existing) {
       return { success: false, error: 'Pagamento nao encontrado.' }
@@ -102,6 +111,11 @@ export class PaymentUseCases {
 
     for (const template of templates) {
       if (this.hasPaymentForMonth(allPayments, template.id, year, month)) {
+        skipped++
+        continue
+      }
+      // This path bypasses create(), so it needs its own guard.
+      if (validatePositiveAmount(template.value)) {
         skipped++
         continue
       }

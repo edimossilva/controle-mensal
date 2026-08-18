@@ -9,6 +9,7 @@ import {
   type ChartOptions,
   type TooltipItem,
 } from 'chart.js'
+import { formatCurrency } from '@/utils/currency'
 
 Chart.register(ArcElement, BarElement, CategoryScale, LinearScale, Legend, Tooltip)
 
@@ -39,9 +40,7 @@ export function paletteColor(index: number): string {
   return FALLBACK_PALETTE[index % FALLBACK_PALETTE.length] ?? PRIMARY_COLOR
 }
 
-export function formatCurrency(value: number): string {
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-}
+export { formatCurrency }
 
 export function barChartOptions(
   options: { stacked?: boolean; horizontal?: boolean } = {},

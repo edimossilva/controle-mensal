@@ -5,6 +5,7 @@ import { usePaymentStore } from '@/stores/payment-store'
 import { usePaymentCategoryStore } from '@/stores/payment-category-store'
 import { usePaymentBatchStore } from '@/stores/payment-batch-store'
 import type { PaymentStatus } from '@/entities/payment'
+import { formatCurrency } from '@/utils/currency'
 
 const bankAccountStore = useBankAccountStore()
 const paymentStore = usePaymentStore()
@@ -32,10 +33,6 @@ onMounted(() => {
   categoryStore.loadAll()
   batchStore.loadAll()
 })
-
-function formatCurrency(value: number): string {
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-}
 
 // ── Current month payments ──────────────────────────────────────
 const monthPayments = computed(() =>

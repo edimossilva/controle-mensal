@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useBankAccountStore } from '@/stores/bank-account-store'
 import { useOwnerStore } from '@/stores/owner-store'
 import { useEntityForm } from '@/composables/use-entity-form'
+import CurrencyInput from '@/components/CurrencyInput.vue'
 
 const store = useBankAccountStore()
 const ownerStore = useOwnerStore()
@@ -56,23 +57,11 @@ function handleSubmit() {
     </div>
     <div class="form-group">
       <label for="initialBalance">Saldo Inicial</label>
-      <input
-        id="initialBalance"
-        v-model.number="initialBalance"
-        type="number"
-        step="0.01"
-        required
-      />
+      <CurrencyInput id="initialBalance" v-model="initialBalance" required />
     </div>
     <div v-if="isEditMode" class="form-group">
       <label for="currentBalance">Saldo Atual</label>
-      <input
-        id="currentBalance"
-        v-model.number="currentBalance"
-        type="number"
-        step="0.01"
-        required
-      />
+      <CurrencyInput id="currentBalance" v-model="currentBalance" required />
     </div>
     <div class="form-group">
       <label for="ownerId">Titular</label>

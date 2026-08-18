@@ -41,10 +41,14 @@ export const usePaymentTemplateStore = defineStore('payment-template', () => {
     return result.success
   }
 
-  function update(template: PaymentTemplate) {
-    createUseCases().update(template)
-    loadAll()
-    useNotificationStore().success('Modelo atualizado com sucesso.')
+  function update(template: PaymentTemplate): boolean {
+    const result = createUseCases().update(template)
+    error.value = result.error ?? null
+    if (result.success) {
+      loadAll()
+      useNotificationStore().success('Modelo atualizado com sucesso.')
+    }
+    return result.success
   }
 
   function remove(id: string): boolean {

@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useTransactionStore } from '@/stores/transaction-store'
 import { useBankAccountStore } from '@/stores/bank-account-store'
 import { useEntityForm } from '@/composables/use-entity-form'
+import CurrencyInput from '@/components/CurrencyInput.vue'
 
 const store = useTransactionStore()
 const bankAccountStore = useBankAccountStore()
@@ -76,7 +77,7 @@ function handleSubmit() {
     </div>
     <div class="form-group">
       <label for="amount">Valor</label>
-      <input id="amount" v-model.number="amount" type="number" step="0.01" min="0.01" required />
+      <CurrencyInput id="amount" v-model="amount" required />
     </div>
     <div class="form-group">
       <label for="originAccountId">Conta Origem</label>

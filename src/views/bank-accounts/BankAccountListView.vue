@@ -4,6 +4,7 @@ import { useBankAccountStore } from '@/stores/bank-account-store'
 import { useOwnerStore } from '@/stores/owner-store'
 import { useSortable } from '@/composables/use-sortable'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import { formatCurrency } from '@/utils/currency'
 
 const store = useBankAccountStore()
 const ownerStore = useOwnerStore()
@@ -12,10 +13,6 @@ const pendingDeleteId = ref<string>()
 
 function ownerName(ownerId: string): string {
   return ownerStore.getById(ownerId)?.name ?? 'Desconhecido'
-}
-
-function formatCurrency(value: number): string {
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 }
 
 const { sortedItems, sortBy, sortClass } = useSortable(toRef(store, 'accounts'), {

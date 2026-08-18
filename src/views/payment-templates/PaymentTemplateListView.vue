@@ -5,6 +5,7 @@ import { useOwnerStore } from '@/stores/owner-store'
 import { usePaymentCategoryStore } from '@/stores/payment-category-store'
 import { useSortable } from '@/composables/use-sortable'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import { formatCurrency } from '@/utils/currency'
 
 const store = usePaymentTemplateStore()
 const ownerStore = useOwnerStore()
@@ -18,10 +19,6 @@ function ownerName(ownerId: string): string {
 
 function categoryName(categoryId: string): string {
   return categoryStore.getById(categoryId)?.name ?? 'Desconhecida'
-}
-
-function formatCurrency(value: number): string {
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 }
 
 const { sortedItems, sortBy, sortClass } = useSortable(toRef(store, 'templates'), {

@@ -6,10 +6,13 @@ import { useBankAccountStore } from '@/stores/bank-account-store'
 import { useOwnerStore } from '@/stores/owner-store'
 import { usePaymentCategoryStore } from '@/stores/payment-category-store'
 import { usePaymentBatchStore } from '@/stores/payment-batch-store'
+import { useNotificationStore } from '@/stores/notification-store'
 import { useTransactionStore } from '@/stores/transaction-store'
 import { useSortable } from '@/composables/use-sortable'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import CurrencyInput from '@/components/CurrencyInput.vue'
 import type { Payment, PaymentStatus } from '@/entities/payment'
+import { formatCurrency } from '@/utils/currency'
 
 const store = usePaymentStore()
 const templateStore = usePaymentTemplateStore()
@@ -18,6 +21,7 @@ const ownerStore = useOwnerStore()
 const categoryStore = usePaymentCategoryStore()
 const batchStore = usePaymentBatchStore()
 const transactionStore = useTransactionStore()
+const notificationStore = useNotificationStore()
 const confirmDialog = ref<InstanceType<typeof ConfirmDialog>>()
 const pendingDeleteId = ref<string>()
 const showGenerateSection = ref(false)
@@ -106,10 +110,6 @@ function categoryName(categoryId: string): string {
 
 function categoryColor(categoryId: string): string {
   return categoryStore.getById(categoryId)?.color ?? '#888'
-}
-
-function formatCurrency(value: number): string {
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 }
 
 function formatDate(date: Date): string {
@@ -204,6 +204,11 @@ function saveEdit() {
   if (!editingPaymentId.value) return
   const existing = store.getById(editingPaymentId.value)
   if (!existing) return
+
+  if (!Number.isFinite(editValue.value) || editValue.value <= 0) {
+    notificationStore.error('Valor deve ser maior que zero.')
+    return
+  }
 
   store.update({
     ...existing,
@@ -544,13 +549,7 @@ function handleCreateBatch() {
                   </select>
                 </td>
                 <td>
-                  <input
-                    v-model.number="editValue"
-                    type="number"
-                    step="0.01"
-                    min="0.01"
-                    class="inline-input max-w-[100px]"
-                  />
+                  <CurrencyInput v-model="editValue" class="inline-input max-w-[100px]" />
                 </td>
                 <td>
                   <input v-model="editDate" type="date" class="inline-input" />

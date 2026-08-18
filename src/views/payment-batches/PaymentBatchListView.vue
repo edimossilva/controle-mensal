@@ -6,6 +6,7 @@ import { usePaymentTemplateStore } from '@/stores/payment-template-store'
 import { useTransactionStore } from '@/stores/transaction-store'
 import { useBankAccountStore } from '@/stores/bank-account-store'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import { formatCurrency } from '@/utils/currency'
 
 const batchStore = usePaymentBatchStore()
 const paymentStore = usePaymentStore()
@@ -36,10 +37,6 @@ onMounted(() => {
   templateStore.loadAll()
   bankAccountStore.loadAll()
 })
-
-function formatCurrency(value: number): string {
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-}
 
 function formatDate(date: Date): string {
   return date.toLocaleDateString('pt-BR')
