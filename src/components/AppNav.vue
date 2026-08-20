@@ -27,6 +27,7 @@ async function handleSignOut() {
         <RouterLink to="/payments" class="nav-link">Pagamentos</RouterLink>
         <RouterLink to="/payment-batches" class="nav-link">Lotes</RouterLink>
         <RouterLink to="/payment-charts" class="nav-link">Graficos</RouterLink>
+        <RouterLink to="/payment-comparison" class="nav-link">Comparar</RouterLink>
         <RouterLink v-if="authStore.isDataOwner" to="/sharing" class="nav-link">
           Compartilhar
         </RouterLink>

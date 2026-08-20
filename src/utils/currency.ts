@@ -65,3 +65,12 @@ export function parseCurrency(input: string): number | null {
 export function formatCurrency(value: number): string {
   return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 }
+
+/**
+ * Formats a difference with an explicit sign: 12.15 -> '+R$ 12,15'. Zero keeps
+ * the plain form so a row with no change does not read as a gain.
+ */
+export function formatSignedCurrency(value: number): string {
+  if (value === 0) return formatCurrency(0)
+  return `${value > 0 ? '+' : '-'}${formatCurrency(Math.abs(value))}`
+}

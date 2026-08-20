@@ -85,6 +85,11 @@ const router = createRouter({
       component: () => import('@/views/payment-charts/PaymentChartsView.vue'),
     },
     {
+      path: '/payment-comparison',
+      name: 'payment-comparison',
+      component: () => import('@/views/payment-comparison/PaymentComparisonView.vue'),
+    },
+    {
       path: '/sharing',
       name: 'sharing',
       component: () => import('@/views/sharing/SharingView.vue'),
