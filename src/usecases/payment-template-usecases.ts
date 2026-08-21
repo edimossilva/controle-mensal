@@ -6,7 +6,7 @@ import type {
   PaymentCategoryRepository,
   PaymentRepository,
 } from './ports'
-import { validatePositiveAmount } from './validation'
+import { validatePositiveAmount, validatePositiveInteger } from './validation'
 
 export interface UseCaseResult {
   success: boolean
@@ -34,6 +34,10 @@ export class PaymentTemplateUseCases {
     if (valueError) {
       return { success: false, error: valueError }
     }
+    const quantityError = validatePositiveInteger(input.quantity ?? 1)
+    if (quantityError) {
+      return { success: false, error: quantityError }
+    }
     const owner = this.ownerRepo.getById(input.ownerId)
     if (!owner) {
       return { success: false, error: 'Titular nao encontrado.' }
@@ -51,6 +55,10 @@ export class PaymentTemplateUseCases {
     const valueError = validatePositiveAmount(template.value)
     if (valueError) {
       return { success: false, error: valueError }
+    }
+    const quantityError = validatePositiveInteger(template.quantity)
+    if (quantityError) {
+      return { success: false, error: quantityError }
     }
     this.templateRepo.update(template)
     return { success: true }

@@ -8,6 +8,7 @@ import { usePaymentCategoryStore } from '@/stores/payment-category-store'
 import { useOwnerStore } from '@/stores/owner-store'
 import { usePaymentTemplateStore } from '@/stores/payment-template-store'
 import type { Payment, PaymentStatus } from '@/entities'
+import { lineTotal } from '@/entities'
 import {
   barChartOptions,
   doughnutChartOptions,
@@ -196,7 +197,7 @@ const detailPayments = computed<Payment[]>(() => {
 })
 
 const detailTotal = computed(() =>
-  detailPayments.value.reduce((sum, payment) => sum + payment.value, 0),
+  detailPayments.value.reduce((sum, payment) => sum + lineTotal(payment), 0),
 )
 
 function ownerName(ownerId: string): string {
@@ -413,7 +414,7 @@ onMounted(() => {
               <th>Modelo</th>
               <th>Nome</th>
               <th>{{ groupBy === 'category' ? 'Titular' : 'Categoria' }}</th>
-              <th>Valor</th>
+              <th>Total</th>
               <th>Status</th>
             </tr>
           </thead>
@@ -432,7 +433,12 @@ onMounted(() => {
                   {{ categoryName(payment.categoryId) }}
                 </span>
               </td>
-              <td>{{ formatCurrency(payment.value) }}</td>
+              <td>
+                {{ formatCurrency(lineTotal(payment)) }}
+                <span v-if="payment.quantity > 1" class="text-xs text-text-muted">
+                  x{{ payment.quantity }}
+                </span>
+              </td>
               <td>{{ STATUS_LABELS[payment.status] }}</td>
             </tr>
           </tbody>

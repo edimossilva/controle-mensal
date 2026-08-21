@@ -1,4 +1,5 @@
 import type { Payment } from '@/entities'
+import { lineTotal } from '@/entities'
 import type { PaymentRepository } from './ports'
 
 export type PaymentGroupBy = 'category' | 'owner'
@@ -53,7 +54,7 @@ export class PaymentAnalyticsUseCases {
       const key = monthKey(payment.paymentDate.getFullYear(), payment.paymentDate.getMonth())
       const current = totalsByMonth.get(key)
       if (current !== undefined) {
-        totalsByMonth.set(key, current + payment.value)
+        totalsByMonth.set(key, current + lineTotal(payment))
       }
     }
 
@@ -87,7 +88,7 @@ export class PaymentAnalyticsUseCases {
         totals = Array.from({ length: months.length }, () => 0)
         totalsByGroup.set(groupId, totals)
       }
-      totals[monthIndex] = (totals[monthIndex] ?? 0) + payment.value
+      totals[monthIndex] = (totals[monthIndex] ?? 0) + lineTotal(payment)
     }
 
     const groups: GroupTotals[] = [...totalsByGroup.entries()]

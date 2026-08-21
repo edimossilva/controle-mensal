@@ -8,6 +8,8 @@ import { usePaymentCategoryStore } from '@/stores/payment-category-store'
 import { useEntityForm } from '@/composables/use-entity-form'
 import CurrencyInput from '@/components/CurrencyInput.vue'
 import type { PaymentStatus } from '@/entities'
+import { lineTotal } from '@/entities'
+import { formatCurrency } from '@/utils/currency'
 
 const store = usePaymentStore()
 const templateStore = usePaymentTemplateStore()
@@ -21,6 +23,7 @@ const name = ref('')
 const paymentDate = ref(new Date().toISOString().slice(0, 10))
 const dueDateDay = ref<number | undefined>()
 const value = ref(0)
+const quantity = ref(1)
 const status = ref<PaymentStatus>('pending')
 const ownerId = ref('')
 const categoryId = ref('')
@@ -37,6 +40,7 @@ watch(templateId, (id) => {
   const template = templateStore.getById(id)
   if (!template) return
   value.value = template.value
+  quantity.value = template.quantity
   dueDateDay.value = template.dueDateDay
   ownerId.value = template.ownerId
   categoryId.value = template.categoryId
@@ -49,6 +53,7 @@ watch(existing, (entity) => {
     paymentDate.value = entity.paymentDate.toISOString().slice(0, 10)
     dueDateDay.value = entity.dueDateDay
     value.value = entity.value
+    quantity.value = entity.quantity
     status.value = entity.status
     ownerId.value = entity.ownerId
     categoryId.value = entity.categoryId
@@ -67,6 +72,7 @@ function handleSubmit() {
       paymentDate: parsedDate,
       dueDateDay: dueDateDay.value,
       value: value.value,
+      quantity: quantity.value,
       status: status.value,
       ownerId: ownerId.value,
       categoryId: categoryId.value,
@@ -79,6 +85,7 @@ function handleSubmit() {
       paymentDate: parsedDate,
       dueDateDay: dueDateDay.value,
       value: value.value,
+      quantity: quantity.value,
       status: status.value,
       ownerId: ownerId.value,
       categoryId: categoryId.value,
@@ -131,6 +138,13 @@ function handleSubmit() {
     <div class="form-group">
       <label for="value">Valor</label>
       <CurrencyInput id="value" v-model="value" required />
+    </div>
+    <div class="form-group">
+      <label for="quantity">Quantidade</label>
+      <input id="quantity" v-model.number="quantity" type="number" min="1" step="1" required />
+      <p class="text-sm text-text-muted mt-1">
+        Total: {{ formatCurrency(lineTotal({ value, quantity })) }}
+      </p>
     </div>
     <div class="form-group">
       <label for="paymentDate">Data de Pagamento</label>

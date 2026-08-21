@@ -1,4 +1,5 @@
 import type { Payment } from '@/entities'
+import { lineTotal } from '@/entities'
 import type { PaymentRepository } from './ports'
 import type { MonthPoint } from './payment-analytics-usecases'
 
@@ -62,7 +63,7 @@ function groupByKey(payments: Payment[]): Map<string, ComparisonSide> {
       sides.set(key, side)
     }
     side.payments.push(payment)
-    side.total += payment.value
+    side.total += lineTotal(payment)
   }
   return sides
 }

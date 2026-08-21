@@ -7,6 +7,7 @@ export interface Payment {
   paymentDate: Date
   dueDateDay?: number
   value: number
+  quantity: number
   status: PaymentStatus
   ownerId: string
   categoryId: string
@@ -21,6 +22,7 @@ export interface CreatePaymentInput {
   paymentDate: Date
   dueDateDay?: number
   value: number
+  quantity?: number
   status?: PaymentStatus
   ownerId: string
   categoryId: string
@@ -33,6 +35,7 @@ export function createPayment(input: CreatePaymentInput): Payment {
     id: crypto.randomUUID(),
     ...input,
     status: input.status ?? 'pending',
+    quantity: input.quantity ?? 1,
     createdAt: now,
     updatedAt: now,
   }

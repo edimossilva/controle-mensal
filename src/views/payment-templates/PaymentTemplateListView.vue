@@ -5,6 +5,7 @@ import { useOwnerStore } from '@/stores/owner-store'
 import { usePaymentCategoryStore } from '@/stores/payment-category-store'
 import { useSortable } from '@/composables/use-sortable'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import { lineTotal } from '@/entities'
 import { formatCurrency } from '@/utils/currency'
 
 const store = usePaymentTemplateStore()
@@ -26,6 +27,8 @@ const { sortedItems, sortBy, sortClass } = useSortable(toRef(store, 'templates')
   category: (t) => categoryName(t.categoryId).toLowerCase(),
   owner: (t) => ownerName(t.ownerId).toLowerCase(),
   value: (t) => t.value,
+  quantity: (t) => t.quantity,
+  total: (t) => lineTotal(t),
 })
 
 onMounted(() => {
@@ -61,6 +64,8 @@ function handleDelete() {
         <th :class="sortClass('category')" @click="sortBy('category')">Categoria</th>
         <th :class="sortClass('owner')" @click="sortBy('owner')">Titular</th>
         <th :class="sortClass('value')" @click="sortBy('value')">Valor</th>
+        <th :class="sortClass('quantity')" @click="sortBy('quantity')">Qtd.</th>
+        <th :class="sortClass('total')" @click="sortBy('total')">Total</th>
         <th>Acoes</th>
       </tr>
     </thead>
@@ -70,6 +75,8 @@ function handleDelete() {
         <td>{{ categoryName(template.categoryId) }}</td>
         <td>{{ ownerName(template.ownerId) }}</td>
         <td>{{ formatCurrency(template.value) }}</td>
+        <td>{{ template.quantity }}</td>
+        <td>{{ formatCurrency(lineTotal(template)) }}</td>
         <td>
           <div class="actions">
             <RouterLink :to="`/payment-templates/${template.id}/edit`" class="btn-link">

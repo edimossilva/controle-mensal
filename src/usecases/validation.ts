@@ -25,3 +25,14 @@ export function validateFiniteAmount(value: number, label = 'Valor'): string | n
   }
   return null
 }
+
+/** For counts that must be whole and at least one: payment quantity. */
+export function validatePositiveInteger(value: number, label = 'Quantidade'): string | null {
+  if (typeof value !== 'number' || !Number.isInteger(value)) {
+    return `${label} invalida.`
+  }
+  if (value < 1) {
+    return `${label} deve ser maior que zero.`
+  }
+  return null
+}

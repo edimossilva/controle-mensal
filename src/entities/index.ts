@@ -11,3 +11,4 @@ export {
   type CreatePaymentBatchInput,
   createPaymentBatch,
 } from './payment-batch'
+export { lineTotal } from './line-total'

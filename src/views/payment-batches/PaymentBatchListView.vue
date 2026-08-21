@@ -4,6 +4,7 @@ import { usePaymentBatchStore } from '@/stores/payment-batch-store'
 import { usePaymentStore } from '@/stores/payment-store'
 import { usePaymentTemplateStore } from '@/stores/payment-template-store'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import { lineTotal } from '@/entities'
 import { formatCurrency } from '@/utils/currency'
 
 const batchStore = usePaymentBatchStore()
@@ -47,7 +48,7 @@ function batchPayments(paymentIds: string[]) {
 }
 
 function batchTotal(paymentIds: string[]): number {
-  return batchPayments(paymentIds).reduce((sum, p) => sum + p.value, 0)
+  return batchPayments(paymentIds).reduce((sum, p) => sum + lineTotal(p), 0)
 }
 
 const filteredBatches = computed(() =>
@@ -151,7 +152,7 @@ function handleDelete() {
           <thead>
             <tr>
               <th>Nome</th>
-              <th>Valor</th>
+              <th>Total</th>
               <th>Data Pagamento</th>
               <th>Status</th>
             </tr>
@@ -165,7 +166,12 @@ function handleDelete() {
                     : payment.id.slice(0, 8)
                 }}
               </td>
-              <td>{{ formatCurrency(payment.value) }}</td>
+              <td>
+                {{ formatCurrency(lineTotal(payment)) }}
+                <span v-if="payment.quantity > 1" class="text-xs text-text-muted">
+                  x{{ payment.quantity }}
+                </span>
+              </td>
               <td>{{ formatDate(payment.paymentDate) }}</td>
               <td>{{ payment.status }}</td>
             </tr>

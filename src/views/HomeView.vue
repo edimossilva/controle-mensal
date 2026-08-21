@@ -4,6 +4,7 @@ import { usePaymentStore } from '@/stores/payment-store'
 import { usePaymentCategoryStore } from '@/stores/payment-category-store'
 import { usePaymentBatchStore } from '@/stores/payment-batch-store'
 import type { PaymentStatus } from '@/entities/payment'
+import { lineTotal } from '@/entities'
 import { formatCurrency } from '@/utils/currency'
 
 const paymentStore = usePaymentStore()
@@ -54,9 +55,9 @@ const monthPending = computed(() => monthPayments.value.filter((p) => p.status =
 const monthPaid = computed(() => monthPayments.value.filter((p) => p.status === 'paid'))
 const monthSkipped = computed(() => monthPayments.value.filter((p) => p.status === 'skipped'))
 
-const monthTotalPending = computed(() => monthPending.value.reduce((s, p) => s + p.value, 0))
-const monthTotalPaid = computed(() => monthPaid.value.reduce((s, p) => s + p.value, 0))
-const monthTotalAll = computed(() => monthPayments.value.reduce((s, p) => s + p.value, 0))
+const monthTotalPending = computed(() => monthPending.value.reduce((s, p) => s + lineTotal(p), 0))
+const monthTotalPaid = computed(() => monthPaid.value.reduce((s, p) => s + lineTotal(p), 0))
+const monthTotalAll = computed(() => monthPayments.value.reduce((s, p) => s + lineTotal(p), 0))
 
 const monthProgress = computed(() => {
   const total = monthPending.value.length + monthPaid.value.length + monthSkipped.value.length
@@ -68,7 +69,7 @@ const monthProgress = computed(() => {
 const categoryBreakdown = computed(() => {
   const map = new Map<string, number>()
   for (const p of monthPayments.value) {
-    map.set(p.categoryId, (map.get(p.categoryId) ?? 0) + p.value)
+    map.set(p.categoryId, (map.get(p.categoryId) ?? 0) + lineTotal(p))
   }
   return [...map.entries()]
     .map(([catId, total]) => ({
@@ -109,7 +110,7 @@ function batchTotal(paymentIds: string[]): number {
   return paymentIds
     .map((id) => paymentStore.getById(id))
     .filter((p) => p !== undefined)
-    .reduce((s, p) => s + p.value, 0)
+    .reduce((s, p) => s + lineTotal(p), 0)
 }
 </script>
 
@@ -209,7 +210,7 @@ function batchTotal(paymentIds: string[]): number {
       <thead>
         <tr>
           <th>Categoria</th>
-          <th>Valor</th>
+          <th>Total</th>
           <th>Vencimento</th>
         </tr>
       </thead>
@@ -223,7 +224,10 @@ function batchTotal(paymentIds: string[]): number {
               {{ categoryStore.getById(p.categoryId)?.name ?? 'Sem categoria' }}
             </span>
           </td>
-          <td>{{ formatCurrency(p.value) }}</td>
+          <td>
+            {{ formatCurrency(lineTotal(p)) }}
+            <span v-if="p.quantity > 1" class="text-xs text-text-muted">x{{ p.quantity }}</span>
+          </td>
           <td>{{ p.paymentDate.toLocaleDateString('pt-BR') }}</td>
         </tr>
       </tbody>
@@ -237,7 +241,7 @@ function batchTotal(paymentIds: string[]): number {
       <thead>
         <tr>
           <th>Categoria</th>
-          <th>Valor</th>
+          <th>Total</th>
           <th>Vencimento</th>
         </tr>
       </thead>
@@ -251,7 +255,10 @@ function batchTotal(paymentIds: string[]): number {
               {{ categoryStore.getById(p.categoryId)?.name ?? 'Sem categoria' }}
             </span>
           </td>
-          <td>{{ formatCurrency(p.value) }}</td>
+          <td>
+            {{ formatCurrency(lineTotal(p)) }}
+            <span v-if="p.quantity > 1" class="text-xs text-text-muted">x{{ p.quantity }}</span>
+          </td>
           <td>{{ p.paymentDate.toLocaleDateString('pt-BR') }}</td>
         </tr>
       </tbody>
@@ -324,7 +331,7 @@ function batchTotal(paymentIds: string[]): number {
           {{ monthSkipped.length }}
         </span>
         <span class="text-sm font-semibold text-text-secondary ml-auto">
-          {{ formatCurrency(monthSkipped.reduce((s, p) => s + p.value, 0)) }}
+          {{ formatCurrency(monthSkipped.reduce((s, p) => s + lineTotal(p), 0)) }}
         </span>
       </div>
     </div>

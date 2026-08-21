@@ -6,7 +6,7 @@ import type {
   OwnerRepository,
   PaymentCategoryRepository,
 } from './ports'
-import { validatePositiveAmount } from './validation'
+import { validatePositiveAmount, validatePositiveInteger } from './validation'
 
 export interface UseCaseResult {
   success: boolean
@@ -34,6 +34,10 @@ export class PaymentUseCases {
     if (valueError) {
       return { success: false, error: valueError }
     }
+    const quantityError = validatePositiveInteger(input.quantity ?? 1)
+    if (quantityError) {
+      return { success: false, error: quantityError }
+    }
     if (input.templateId) {
       const template = this.templateRepo.getById(input.templateId)
       if (!template) {
@@ -57,6 +61,10 @@ export class PaymentUseCases {
     const valueError = validatePositiveAmount(updated.value)
     if (valueError) {
       return { success: false, error: valueError }
+    }
+    const quantityError = validatePositiveInteger(updated.quantity)
+    if (quantityError) {
+      return { success: false, error: quantityError }
     }
     const existing = this.paymentRepo.getById(updated.id)
     if (!existing) {
@@ -99,7 +107,7 @@ export class PaymentUseCases {
         continue
       }
       // This path bypasses create(), so it needs its own guard.
-      if (validatePositiveAmount(template.value)) {
+      if (validatePositiveAmount(template.value) || validatePositiveInteger(template.quantity)) {
         skipped++
         continue
       }
@@ -110,6 +118,7 @@ export class PaymentUseCases {
         paymentDate,
         dueDateDay: template.dueDateDay,
         value: template.value,
+        quantity: template.quantity,
         status: 'pending',
         ownerId: template.ownerId,
         categoryId: template.categoryId,

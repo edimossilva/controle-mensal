@@ -10,6 +10,8 @@ import { useSortable } from '@/composables/use-sortable'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CurrencyInput from '@/components/CurrencyInput.vue'
 import type { Payment, PaymentStatus } from '@/entities/payment'
+import { lineTotal } from '@/entities'
+import { validatePositiveInteger } from '@/usecases/validation'
 import { formatCurrency } from '@/utils/currency'
 
 const store = usePaymentStore()
@@ -32,6 +34,7 @@ const batchError = ref<string | null>(null)
 const editingPaymentId = ref<string | null>(null)
 const editName = ref('')
 const editValue = ref(0)
+const editQuantity = ref(1)
 const editDate = ref('')
 const editStatus = ref<PaymentStatus>('pending')
 const editCategoryId = ref('')
@@ -119,6 +122,8 @@ const { sortedItems, sortBy, sortClass } = useSortable(
     category: (p) => categoryName(p.categoryId).toLowerCase(),
     owner: (p) => ownerName(p.ownerId).toLowerCase(),
     value: (p) => p.value,
+    quantity: (p) => p.quantity,
+    total: (p) => lineTotal(p),
     date: (p) => p.paymentDate,
     status: (p) => p.status,
   },
@@ -137,7 +142,7 @@ const groupedPayments = computed(() => {
 })
 
 function groupTotal(payments: typeof sortedItems.value): number {
-  return payments.reduce((sum, p) => sum + p.value, 0)
+  return payments.reduce((sum, p) => sum + lineTotal(p), 0)
 }
 
 onMounted(() => {
@@ -170,6 +175,7 @@ function startEdit(payment: Payment) {
   editingPaymentId.value = payment.id
   editName.value = payment.name ?? ''
   editValue.value = payment.value
+  editQuantity.value = payment.quantity
   editDate.value = payment.paymentDate.toISOString().slice(0, 10)
   editStatus.value = payment.status
   editCategoryId.value = payment.categoryId
@@ -190,10 +196,17 @@ function saveEdit() {
     return
   }
 
+  const quantityError = validatePositiveInteger(editQuantity.value)
+  if (quantityError) {
+    notificationStore.error(quantityError)
+    return
+  }
+
   store.update({
     ...existing,
     name: editName.value || undefined,
     value: editValue.value,
+    quantity: editQuantity.value,
     paymentDate: new Date(editDate.value + 'T00:00:00'),
     status: editStatus.value,
     categoryId: editCategoryId.value,
@@ -264,7 +277,7 @@ const selectedTotal = computed(() => {
   let total = 0
   for (const id of selectedPaymentIds) {
     const payment = store.payments.find((p) => p.id === id)
-    if (payment) total += payment.value
+    if (payment) total += lineTotal(payment)
   }
   return total
 })
@@ -480,6 +493,8 @@ function handleCreateBatch() {
               <th :class="sortClass('category')" @click="sortBy('category')">Categoria</th>
               <th :class="sortClass('owner')" @click="sortBy('owner')">Titular</th>
               <th :class="sortClass('value')" @click="sortBy('value')">Valor</th>
+              <th :class="sortClass('quantity')" @click="sortBy('quantity')">Qtd.</th>
+              <th :class="sortClass('total')" @click="sortBy('total')">Total</th>
               <th :class="sortClass('date')" @click="sortBy('date')">Data Pagamento</th>
               <th :class="sortClass('status')" @click="sortBy('status')">Status</th>
               <th>Obs.</th>
@@ -510,6 +525,18 @@ function handleCreateBatch() {
                   <CurrencyInput v-model="editValue" class="inline-input max-w-[100px]" />
                 </td>
                 <td>
+                  <input
+                    v-model.number="editQuantity"
+                    type="number"
+                    min="1"
+                    step="1"
+                    class="inline-input max-w-[60px]"
+                  />
+                </td>
+                <td>
+                  {{ formatCurrency(lineTotal({ value: editValue, quantity: editQuantity })) }}
+                </td>
+                <td>
                   <input v-model="editDate" type="date" class="inline-input" />
                 </td>
                 <td>
@@ -525,7 +552,7 @@ function handleCreateBatch() {
                 <td />
               </tr>
               <tr v-if="editingPaymentId === payment.id" class="bg-surface!">
-                <td :colspan="status === 'pending' ? 11 : 10" class="py-2! border-b-0!">
+                <td :colspan="status === 'pending' ? 12 : 11" class="py-2! border-b-0!">
                   <div class="flex items-center gap-2">
                     <button
                       type="button"
@@ -564,6 +591,8 @@ function handleCreateBatch() {
                 </td>
                 <td>{{ ownerName(payment.ownerId) }}</td>
                 <td>{{ formatCurrency(payment.value) }}</td>
+                <td>{{ payment.quantity }}</td>
+                <td>{{ formatCurrency(lineTotal(payment)) }}</td>
                 <td>{{ formatDate(payment.paymentDate) }}</td>
                 <td>{{ STATUS_LABELS[payment.status] }}</td>
                 <td>{{ payment.notes ?? '—' }}</td>
@@ -632,6 +661,8 @@ function handleCreateBatch() {
             <th :class="sortClass('category')" @click="sortBy('category')">Categoria</th>
             <th :class="sortClass('owner')" @click="sortBy('owner')">Titular</th>
             <th :class="sortClass('value')" @click="sortBy('value')">Valor</th>
+            <th :class="sortClass('quantity')" @click="sortBy('quantity')">Qtd.</th>
+            <th :class="sortClass('total')" @click="sortBy('total')">Total</th>
             <th :class="sortClass('date')" @click="sortBy('date')">Data Pagamento</th>
             <th :class="sortClass('status')" @click="sortBy('status')">Status</th>
             <th>Obs.</th>
@@ -651,6 +682,8 @@ function handleCreateBatch() {
             </td>
             <td>{{ ownerName(payment.ownerId) }}</td>
             <td>{{ formatCurrency(payment.value) }}</td>
+            <td>{{ payment.quantity }}</td>
+            <td>{{ formatCurrency(lineTotal(payment)) }}</td>
             <td>{{ formatDate(payment.paymentDate) }}</td>
             <td>{{ STATUS_LABELS[payment.status] }}</td>
             <td>{{ payment.notes ?? '—' }}</td>

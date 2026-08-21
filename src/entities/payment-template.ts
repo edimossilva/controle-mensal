@@ -4,6 +4,7 @@ export interface PaymentTemplate {
   description?: string
   dueDateDay?: number
   value: number
+  quantity: number
   website?: string
   websiteUsername?: string
   websitePassword?: string
@@ -16,6 +17,7 @@ export interface CreatePaymentTemplateInput {
   description?: string
   dueDateDay?: number
   value: number
+  quantity?: number
   website?: string
   websiteUsername?: string
   websitePassword?: string
@@ -27,5 +29,6 @@ export function createPaymentTemplate(input: CreatePaymentTemplateInput): Paymen
   return {
     id: crypto.randomUUID(),
     ...input,
+    quantity: input.quantity ?? 1,
   }
 }
