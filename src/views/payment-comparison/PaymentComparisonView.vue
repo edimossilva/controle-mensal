@@ -6,6 +6,10 @@ import { usePaymentTemplateStore } from '@/stores/payment-template-store'
 import { useOwnerStore } from '@/stores/owner-store'
 import { usePaymentCategoryStore } from '@/stores/payment-category-store'
 import { useSortable } from '@/composables/use-sortable'
+import CurrencyInput from '@/components/CurrencyInput.vue'
+import ComparisonAmountCell from '@/components/ComparisonAmountCell.vue'
+import { lineTotal } from '@/entities'
+import type { Payment, PaymentStatus } from '@/entities'
 import { formatCurrency, formatSignedCurrency } from '@/utils/currency'
 import type { PaymentComparisonRow } from '@/usecases'
 
@@ -101,6 +105,123 @@ const { sortedItems, sortBy, sortClass } = useSortable(
   },
   { key: 'difference', asc: false },
 )
+
+// ── Edit dialog ─────────────────────────────────────────────────
+// Every payment in a row is editable in place: the comparison recomputes from
+// `paymentStore.payments`, so a save refreshes the table and its totals.
+const editDialog = ref<HTMLDialogElement>()
+/** null while closed; 'create' fills the gap an 'Ausente' cell represents. */
+const dialogMode = ref<'edit' | 'create' | null>(null)
+const editing = ref<Payment | null>(null)
+const copiedFromLabel = ref('')
+const editError = ref<string | null>(null)
+
+const editTemplateId = ref('')
+const editName = ref('')
+const editCategoryId = ref('')
+const editOwnerId = ref('')
+const editValue = ref(0)
+const editQuantity = ref(1)
+const editDate = ref('')
+const editDueDateDay = ref<number | undefined>()
+const editStatus = ref<PaymentStatus>('pending')
+const editNotes = ref('')
+
+function openEdit(payment: Payment) {
+  dialogMode.value = 'edit'
+  editing.value = payment
+  editError.value = null
+  editTemplateId.value = payment.templateId ?? ''
+  editName.value = payment.name ?? ''
+  editCategoryId.value = payment.categoryId
+  editOwnerId.value = payment.ownerId
+  editValue.value = payment.value
+  editQuantity.value = payment.quantity
+  editDate.value = payment.paymentDate.toISOString().slice(0, 10)
+  editDueDateDay.value = payment.dueDateDay
+  editStatus.value = payment.status
+  editNotes.value = payment.notes ?? ''
+  editDialog.value?.showModal()
+}
+
+/**
+ * Keeps the source's day of month, clamped to the target month's length so
+ * copying a 31st into a shorter month lands on its last day.
+ */
+function dateInMonth(year: number, month: number, source: Payment): string {
+  const day = source.dueDateDay ?? source.paymentDate.getDate()
+  const lastDay = new Date(year, month + 1, 0).getDate()
+  return new Date(year, month, Math.min(day, lastDay)).toISOString().slice(0, 10)
+}
+
+/**
+ * Fills an absent month from the payment on the same row: the values are
+ * copied, but the record is new -- it gets its own id, and its status starts
+ * as pending rather than inheriting a 'paid' that never happened.
+ */
+function openCreate(row: PaymentComparisonRow, target: 'a' | 'b') {
+  const source = (target === 'a' ? row.b : row.a)?.payments[0]
+  if (!source) return
+
+  const year = target === 'a' ? yearA.value : yearB.value
+  const month = target === 'a' ? monthA.value : monthB.value
+
+  dialogMode.value = 'create'
+  editing.value = null
+  copiedFromLabel.value = target === 'a' ? labelB.value : labelA.value
+  editError.value = null
+  editTemplateId.value = source.templateId ?? ''
+  editName.value = source.name ?? ''
+  editCategoryId.value = source.categoryId
+  editOwnerId.value = source.ownerId
+  editValue.value = source.value
+  editQuantity.value = source.quantity
+  editDate.value = dateInMonth(year, month, source)
+  editDueDateDay.value = source.dueDateDay
+  editStatus.value = 'pending'
+  editNotes.value = source.notes ?? ''
+  editDialog.value?.showModal()
+}
+
+function closeEdit() {
+  editDialog.value?.close()
+}
+
+/** Esc and the backdrop close natively, so the reset lives on the close event. */
+function handleDialogClose() {
+  dialogMode.value = null
+  editing.value = null
+  copiedFromLabel.value = ''
+  editError.value = null
+}
+
+function saveEdit() {
+  const fields = {
+    templateId: editTemplateId.value || undefined,
+    name: editName.value || undefined,
+    categoryId: editCategoryId.value,
+    ownerId: editOwnerId.value,
+    value: editValue.value,
+    quantity: editQuantity.value,
+    paymentDate: new Date(editDate.value + 'T00:00:00'),
+    dueDateDay: editDueDateDay.value,
+    status: editStatus.value,
+    notes: editNotes.value || undefined,
+  }
+
+  let saved = false
+  if (dialogMode.value === 'edit' && editing.value) {
+    saved = paymentStore.update({ ...editing.value, ...fields })
+  } else if (dialogMode.value === 'create') {
+    saved = paymentStore.create(fields)
+  }
+
+  if (saved) {
+    closeEdit()
+    return
+  }
+  editError.value = paymentStore.error
+}
 
 onMounted(() => {
   paymentStore.loadAll()
@@ -238,22 +359,10 @@ onMounted(() => {
             </td>
             <td>{{ ownerName(row.ownerId) }}</td>
             <td>
-              <template v-if="row.a">
-                {{ formatCurrency(row.a.total) }}
-                <span v-if="row.a.payments.length > 1" class="count-pill">
-                  {{ row.a.payments.length }}
-                </span>
-              </template>
-              <span v-else class="absent-pill">Ausente</span>
+              <ComparisonAmountCell :side="row.a" @edit="openEdit" @create="openCreate(row, 'a')" />
             </td>
             <td>
-              <template v-if="row.b">
-                {{ formatCurrency(row.b.total) }}
-                <span v-if="row.b.payments.length > 1" class="count-pill">
-                  {{ row.b.payments.length }}
-                </span>
-              </template>
-              <span v-else class="absent-pill">Ausente</span>
+              <ComparisonAmountCell :side="row.b" @edit="openEdit" @create="openCreate(row, 'b')" />
             </td>
             <td
               class="font-semibold"
@@ -267,14 +376,100 @@ onMounted(() => {
     </div>
   </section>
   <p v-else>Nenhum pagamento nos meses selecionados.</p>
+
+  <dialog ref="editDialog" class="!m-auto w-[min(420px,92vw)]" @close="handleDialogClose">
+    <form v-if="dialogMode" @submit.prevent="saveEdit">
+      <div class="mb-4">
+        <h2 class="text-[1.05rem] !mb-0 !tracking-normal">
+          {{ dialogMode === 'create' ? 'Novo Pagamento' : 'Editar Pagamento' }}
+        </h2>
+        <p v-if="dialogMode === 'create'" class="!mb-0 mt-1 text-[0.8125rem] text-text-muted">
+          Valores copiados de {{ copiedFromLabel }}.
+        </p>
+      </div>
+
+      <p v-if="editError" class="error !mt-0 mb-4">{{ editError }}</p>
+
+      <div class="form-group">
+        <label for="editTemplateId">Modelo</label>
+        <select id="editTemplateId" v-model="editTemplateId">
+          <option value="">Nenhum</option>
+          <option v-for="t in templateStore.templates" :key="t.id" :value="t.id">
+            {{ t.name }}
+          </option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="editName">Nome</label>
+        <input id="editName" v-model="editName" type="text" />
+      </div>
+      <div class="form-group">
+        <label for="editCategoryId">Categoria</label>
+        <select id="editCategoryId" v-model="editCategoryId" required>
+          <option value="" disabled>Selecione uma categoria</option>
+          <option v-for="cat in categoryStore.categories" :key="cat.id" :value="cat.id">
+            {{ cat.name }}
+          </option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="editOwnerId">Titular</label>
+        <select id="editOwnerId" v-model="editOwnerId" required>
+          <option value="" disabled>Selecione um titular</option>
+          <option v-for="owner in ownerStore.owners" :key="owner.id" :value="owner.id">
+            {{ owner.name }}
+          </option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="editValue">Valor</label>
+        <CurrencyInput id="editValue" v-model="editValue" required />
+      </div>
+      <div class="form-group">
+        <label for="editQuantity">Quantidade</label>
+        <input
+          id="editQuantity"
+          v-model.number="editQuantity"
+          type="number"
+          min="1"
+          step="1"
+          required
+        />
+        <p class="text-sm text-text-muted mt-1">
+          Total: {{ formatCurrency(lineTotal({ value: editValue, quantity: editQuantity })) }}
+        </p>
+      </div>
+      <div class="form-group">
+        <label for="editDate">Data de Pagamento</label>
+        <input id="editDate" v-model="editDate" type="date" required />
+      </div>
+      <div class="form-group">
+        <label for="editDueDateDay">Dia de Vencimento</label>
+        <input id="editDueDateDay" v-model.number="editDueDateDay" type="number" min="1" max="31" />
+      </div>
+      <div class="form-group">
+        <label for="editStatus">Status</label>
+        <select id="editStatus" v-model="editStatus" required>
+          <option value="pending">Pendente</option>
+          <option value="paid">Pago</option>
+          <option value="skipped">Ignorado</option>
+        </select>
+      </div>
+      <div class="form-group !mb-0">
+        <label for="editNotes">Observacoes</label>
+        <input id="editNotes" v-model="editNotes" type="text" />
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" @click="closeEdit">Cancelar</button>
+        <button type="submit" class="btn">Salvar</button>
+      </div>
+    </form>
+  </dialog>
 </template>
 
 <style scoped>
 @reference "../../assets/main.css";
-
-.count-pill {
-  @apply ml-1 text-xs font-semibold text-text-muted bg-black/[0.04] px-2 py-0.5 rounded-full;
-}
 
 /* Spending up is red, spending down is blue -- not the app-wide green/red. */
 .diff-up {
@@ -283,10 +478,6 @@ onMounted(() => {
 
 .diff-down {
   @apply text-primary;
-}
-
-.absent-pill {
-  @apply inline-block text-xs font-semibold text-text-muted bg-black/[0.04] px-2 py-0.5 rounded-full;
 }
 
 tr.missing td:first-child {
