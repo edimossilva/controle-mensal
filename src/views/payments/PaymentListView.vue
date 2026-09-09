@@ -37,9 +37,7 @@ const editValue = ref(0)
 const editQuantity = ref(1)
 const editDate = ref('')
 const editAvailableDate = ref('')
-const editStatus = ref<PaymentStatus>('pending')
 const editCategoryId = ref('')
-const editNotes = ref('')
 
 const now = new Date()
 const filterMonth = ref(now.getMonth())
@@ -127,7 +125,6 @@ const { sortedItems, sortBy, sortClass } = useSortable(
     total: (p) => lineTotal(p),
     availableDate: (p) => p.availableDate ?? new Date(0),
     date: (p) => p.paymentDate,
-    status: (p) => p.status,
   },
   { key: 'date' },
 )
@@ -180,9 +177,12 @@ function startEdit(payment: Payment) {
   editQuantity.value = payment.quantity
   editDate.value = payment.paymentDate.toISOString().slice(0, 10)
   editAvailableDate.value = payment.availableDate?.toISOString().slice(0, 10) ?? ''
-  editStatus.value = payment.status
   editCategoryId.value = payment.categoryId
-  editNotes.value = payment.notes ?? ''
+}
+
+/** Paid rows read blue, everything still owed reads red. */
+function rowClass(payment: Payment): string {
+  return payment.status === 'paid' ? 'row-paid' : 'row-unpaid'
 }
 
 /** Marks a payment paid, or sends a paid one back to pending. */
@@ -219,9 +219,7 @@ function saveEdit() {
     availableDate: editAvailableDate.value
       ? new Date(editAvailableDate.value + 'T00:00:00')
       : undefined,
-    status: editStatus.value,
     categoryId: editCategoryId.value,
-    notes: editNotes.value || undefined,
   })
 
   if (!store.error) {
@@ -511,8 +509,6 @@ function handleCreateBatch() {
                 Data Disponivel
               </th>
               <th :class="sortClass('date')" @click="sortBy('date')">Data Pagamento</th>
-              <th :class="sortClass('status')" @click="sortBy('status')">Status</th>
-              <th>Obs.</th>
               <th>Acoes</th>
             </tr>
           </thead>
@@ -557,20 +553,10 @@ function handleCreateBatch() {
                 <td>
                   <input v-model="editDate" type="date" class="inline-input" />
                 </td>
-                <td>
-                  <select v-model="editStatus" class="inline-input">
-                    <option value="pending">Pendente</option>
-                    <option value="paid">Pago</option>
-                    <option value="skipped">Ignorado</option>
-                  </select>
-                </td>
-                <td>
-                  <input v-model="editNotes" type="text" placeholder="Obs." class="inline-input" />
-                </td>
                 <td />
               </tr>
               <tr v-if="editingPaymentId === payment.id" class="bg-surface!">
-                <td :colspan="status === 'pending' ? 13 : 12" class="py-2! border-b-0!">
+                <td :colspan="status === 'pending' ? 11 : 10" class="py-2! border-b-0!">
                   <div class="flex items-center gap-2">
                     <button
                       type="button"
@@ -589,7 +575,7 @@ function handleCreateBatch() {
                   </div>
                 </td>
               </tr>
-              <tr v-else>
+              <tr v-else :class="rowClass(payment)">
                 <td v-if="status === 'pending'" class="w-10 text-center">
                   <input
                     type="checkbox"
@@ -613,22 +599,36 @@ function handleCreateBatch() {
                 <td>{{ formatCurrency(lineTotal(payment)) }}</td>
                 <td>{{ payment.availableDate ? formatDate(payment.availableDate) : '—' }}</td>
                 <td>{{ formatDate(payment.paymentDate) }}</td>
-                <td>{{ STATUS_LABELS[payment.status] }}</td>
-                <td>{{ payment.notes ?? '—' }}</td>
                 <td>
                   <div class="actions">
                     <button type="button" class="btn-link" @click="togglePaid(payment)">
                       {{ payment.status === 'paid' ? 'Desfazer' : 'Pagar' }}
                     </button>
-                    <button type="button" class="btn-link" @click="startEdit(payment)">
-                      Editar
+                    <button
+                      type="button"
+                      class="icon-btn"
+                      title="Editar"
+                      aria-label="Editar"
+                      @click="startEdit(payment)"
+                    >
+                      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+                      </svg>
                     </button>
                     <button
                       type="button"
-                      class="btn-link danger"
+                      class="icon-btn danger"
+                      title="Excluir"
+                      aria-label="Excluir"
                       @click="confirmDelete(payment.id)"
                     >
-                      Excluir
+                      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M3 6h18" />
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                        <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" />
+                        <path d="M10 11v6M14 11v6" />
+                      </svg>
                     </button>
                   </div>
                 </td>
@@ -689,12 +689,10 @@ function handleCreateBatch() {
               Data Disponivel
             </th>
             <th :class="sortClass('date')" @click="sortBy('date')">Data Pagamento</th>
-            <th :class="sortClass('status')" @click="sortBy('status')">Status</th>
-            <th>Obs.</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="payment in sortedItems" :key="payment.id">
+          <tr v-for="payment in sortedItems" :key="payment.id" :class="rowClass(payment)">
             <td>{{ templateName(payment.templateId) }}</td>
             <td>{{ payment.name ?? '—' }}</td>
             <td>
@@ -711,8 +709,6 @@ function handleCreateBatch() {
             <td>{{ formatCurrency(lineTotal(payment)) }}</td>
             <td>{{ payment.availableDate ? formatDate(payment.availableDate) : '—' }}</td>
             <td>{{ formatDate(payment.paymentDate) }}</td>
-            <td>{{ STATUS_LABELS[payment.status] }}</td>
-            <td>{{ payment.notes ?? '—' }}</td>
           </tr>
         </tbody>
       </table>
@@ -760,6 +756,42 @@ function handleCreateBatch() {
 
 <style scoped>
 @reference "../../assets/main.css";
+
+.row-unpaid {
+  @apply bg-danger-dim;
+}
+
+.row-unpaid:hover {
+  @apply bg-[rgba(255,160,163,0.32)];
+}
+
+.row-paid {
+  @apply bg-primary-dim;
+}
+
+.row-paid:hover {
+  @apply bg-[rgba(119,221,249,0.36)];
+}
+
+.icon-btn {
+  @apply inline-flex items-center justify-center w-7 h-7 bg-transparent border-none rounded-sm
+         text-text-muted cursor-pointer transition-[color,background] duration-[120ms];
+}
+
+.icon-btn:hover {
+  @apply text-primary bg-primary-dim;
+}
+
+.icon-btn.danger:hover {
+  @apply text-danger bg-danger-dim;
+}
+
+.icon-btn .icon {
+  @apply w-4 h-4 fill-none stroke-current;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
 .inline-input {
   @apply w-full min-w-[80px] px-1.5 py-1 text-[0.8125rem] border border-border rounded-sm bg-bg text-text;
