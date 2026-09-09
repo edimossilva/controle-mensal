@@ -4,6 +4,7 @@ export {
   type PaymentTemplate,
   type CreatePaymentTemplateInput,
   createPaymentTemplate,
+  selectablePaymentTemplates,
 } from './payment-template'
 export { type Payment, type PaymentStatus, type CreatePaymentInput, createPayment } from './payment'
 export {

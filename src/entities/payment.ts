@@ -6,6 +6,7 @@ export interface Payment {
   name?: string
   paymentDate: Date
   dueDateDay?: number
+  availableDate?: Date
   value: number
   quantity: number
   status: PaymentStatus
@@ -21,6 +22,7 @@ export interface CreatePaymentInput {
   name?: string
   paymentDate: Date
   dueDateDay?: number
+  availableDate?: Date
   value: number
   quantity?: number
   status?: PaymentStatus

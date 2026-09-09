@@ -29,6 +29,7 @@ const { sortedItems, sortBy, sortClass } = useSortable(toRef(store, 'templates')
   value: (t) => t.value,
   quantity: (t) => t.quantity,
   total: (t) => lineTotal(t),
+  active: (t) => (t.active ? 0 : 1),
 })
 
 onMounted(() => {
@@ -66,22 +67,37 @@ function handleDelete() {
         <th :class="sortClass('value')" @click="sortBy('value')">Valor</th>
         <th :class="sortClass('quantity')" @click="sortBy('quantity')">Qtd.</th>
         <th :class="sortClass('total')" @click="sortBy('total')">Total</th>
+        <th :class="sortClass('active')" @click="sortBy('active')">Situacao</th>
         <th>Acoes</th>
       </tr>
     </thead>
     <tbody>
-      <tr v-for="template in sortedItems" :key="template.id">
+      <tr
+        v-for="template in sortedItems"
+        :key="template.id"
+        :class="{ 'opacity-55': !template.active }"
+      >
         <td>{{ template.name }}</td>
         <td>{{ categoryName(template.categoryId) }}</td>
         <td>{{ ownerName(template.ownerId) }}</td>
         <td>{{ formatCurrency(template.value) }}</td>
         <td>{{ template.quantity }}</td>
         <td>{{ formatCurrency(lineTotal(template)) }}</td>
+        <td :class="template.active ? 'positive' : 'text-text-muted'">
+          {{ template.active ? 'Ativo' : 'Inativo' }}
+        </td>
         <td>
           <div class="actions">
             <RouterLink :to="`/payment-templates/${template.id}/edit`" class="btn-link">
               Editar
             </RouterLink>
+            <button
+              type="button"
+              class="btn-link"
+              @click="store.setActive(template.id, !template.active)"
+            >
+              {{ template.active ? 'Desativar' : 'Ativar' }}
+            </button>
             <button type="button" class="btn-link danger" @click="confirmDelete(template.id)">
               Excluir
             </button>

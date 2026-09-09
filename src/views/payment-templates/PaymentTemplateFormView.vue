@@ -18,11 +18,13 @@ const { isEditMode, existing } = useEntityForm((id) => store.getById(id))
 const name = ref('')
 const description = ref('')
 const dueDateDay = ref<number | undefined>()
+const availableDateDay = ref<number | undefined>()
 const value = ref(0)
 const quantity = ref(1)
 const website = ref('')
 const websiteUsername = ref('')
 const websitePassword = ref('')
+const active = ref(true)
 const ownerId = ref('')
 const categoryId = ref('')
 
@@ -36,11 +38,13 @@ watch(existing, (entity) => {
     name.value = entity.name
     description.value = entity.description ?? ''
     dueDateDay.value = entity.dueDateDay
+    availableDateDay.value = entity.availableDateDay
     value.value = entity.value
     quantity.value = entity.quantity
     website.value = entity.website ?? ''
     websiteUsername.value = entity.websiteUsername ?? ''
     websitePassword.value = entity.websitePassword ?? ''
+    active.value = entity.active
     ownerId.value = entity.ownerId
     categoryId.value = entity.categoryId
   }
@@ -53,11 +57,13 @@ function handleSubmit() {
       name: name.value,
       description: description.value || undefined,
       dueDateDay: dueDateDay.value,
+      availableDateDay: availableDateDay.value,
       value: value.value,
       quantity: quantity.value,
       website: website.value || undefined,
       websiteUsername: websiteUsername.value || undefined,
       websitePassword: websitePassword.value || undefined,
+      active: active.value,
       ownerId: ownerId.value,
       categoryId: categoryId.value,
     })
@@ -66,11 +72,13 @@ function handleSubmit() {
       name: name.value,
       description: description.value || undefined,
       dueDateDay: dueDateDay.value,
+      availableDateDay: availableDateDay.value,
       value: value.value,
       quantity: quantity.value,
       website: website.value || undefined,
       websiteUsername: websiteUsername.value || undefined,
       websitePassword: websitePassword.value || undefined,
+      active: active.value,
       ownerId: ownerId.value,
       categoryId: categoryId.value,
     })
@@ -133,6 +141,19 @@ function handleSubmit() {
       <input id="dueDateDay" v-model.number="dueDateDay" type="number" min="1" max="31" />
     </div>
     <div class="form-group">
+      <label for="availableDateDay">Dia Disponivel para Pagamento</label>
+      <input
+        id="availableDateDay"
+        v-model.number="availableDateDay"
+        type="number"
+        min="1"
+        max="31"
+      />
+      <p class="text-sm text-text-muted mt-1">
+        Dia do mes em que o pagamento fica disponivel para ser pago.
+      </p>
+    </div>
+    <div class="form-group">
       <label for="website">Website</label>
       <input id="website" v-model="website" type="text" />
     </div>
@@ -143,6 +164,13 @@ function handleSubmit() {
     <div class="form-group">
       <label for="websitePassword">Senha do Website</label>
       <input id="websitePassword" v-model="websitePassword" type="text" />
+    </div>
+    <div class="form-group">
+      <label for="active" class="!mb-0 flex items-center gap-2 cursor-pointer select-none">
+        <input id="active" v-model="active" type="checkbox" class="!w-auto" />
+        Ativo
+      </label>
+      <p class="text-sm text-text-muted mt-1">Modelos inativos nao geram novos pagamentos.</p>
     </div>
     <div class="flex gap-2 mt-6">
       <button type="submit" class="btn">Salvar</button>

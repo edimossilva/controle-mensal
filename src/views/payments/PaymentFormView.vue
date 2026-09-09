@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { usePaymentStore } from '@/stores/payment-store'
 import { usePaymentTemplateStore } from '@/stores/payment-template-store'
@@ -8,7 +8,7 @@ import { usePaymentCategoryStore } from '@/stores/payment-category-store'
 import { useEntityForm } from '@/composables/use-entity-form'
 import CurrencyInput from '@/components/CurrencyInput.vue'
 import type { PaymentStatus } from '@/entities'
-import { lineTotal } from '@/entities'
+import { lineTotal, selectablePaymentTemplates } from '@/entities'
 import { formatCurrency } from '@/utils/currency'
 
 const store = usePaymentStore()
@@ -22,6 +22,7 @@ const templateId = ref('')
 const name = ref('')
 const paymentDate = ref(new Date().toISOString().slice(0, 10))
 const dueDateDay = ref<number | undefined>()
+const availableDate = ref('')
 const value = ref(0)
 const quantity = ref(1)
 const status = ref<PaymentStatus>('pending')
@@ -29,11 +30,26 @@ const ownerId = ref('')
 const categoryId = ref('')
 const notes = ref('')
 
+const templateOptions = computed(() =>
+  selectablePaymentTemplates(templateStore.templates, templateId.value),
+)
+
 onMounted(() => {
   templateStore.loadAll()
   ownerStore.loadAll()
   categoryStore.loadAll()
 })
+
+/**
+ * Projects a template's day-of-month onto the month already chosen for this
+ * payment, clamped to that month's length, and returns it as a date input value.
+ */
+function dayInPaymentMonth(dayOfMonth: number): string {
+  const base = new Date(paymentDate.value + 'T12:00:00')
+  const lastDay = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate()
+  const day = Math.min(dayOfMonth, lastDay)
+  return new Date(base.getFullYear(), base.getMonth(), day, 12).toISOString().slice(0, 10)
+}
 
 watch(templateId, (id) => {
   if (isEditMode.value || !id) return
@@ -42,6 +58,9 @@ watch(templateId, (id) => {
   value.value = template.value
   quantity.value = template.quantity
   dueDateDay.value = template.dueDateDay
+  availableDate.value = template.availableDateDay
+    ? dayInPaymentMonth(template.availableDateDay)
+    : ''
   ownerId.value = template.ownerId
   categoryId.value = template.categoryId
 })
@@ -52,6 +71,7 @@ watch(existing, (entity) => {
     name.value = entity.name ?? ''
     paymentDate.value = entity.paymentDate.toISOString().slice(0, 10)
     dueDateDay.value = entity.dueDateDay
+    availableDate.value = entity.availableDate?.toISOString().slice(0, 10) ?? ''
     value.value = entity.value
     quantity.value = entity.quantity
     status.value = entity.status
@@ -71,6 +91,7 @@ function handleSubmit() {
       name: name.value || undefined,
       paymentDate: parsedDate,
       dueDateDay: dueDateDay.value,
+      availableDate: availableDate.value ? new Date(availableDate.value + 'T00:00:00') : undefined,
       value: value.value,
       quantity: quantity.value,
       status: status.value,
@@ -84,6 +105,7 @@ function handleSubmit() {
       name: name.value || undefined,
       paymentDate: parsedDate,
       dueDateDay: dueDateDay.value,
+      availableDate: availableDate.value ? new Date(availableDate.value + 'T00:00:00') : undefined,
       value: value.value,
       quantity: quantity.value,
       status: status.value,
@@ -108,8 +130,8 @@ function handleSubmit() {
       <label for="templateId">Modelo</label>
       <select id="templateId" v-model="templateId">
         <option value="">Nenhum</option>
-        <option v-for="t in templateStore.templates" :key="t.id" :value="t.id">
-          {{ t.name }}
+        <option v-for="t in templateOptions" :key="t.id" :value="t.id">
+          {{ t.active ? t.name : `${t.name} (inativo)` }}
         </option>
       </select>
     </div>
@@ -149,6 +171,10 @@ function handleSubmit() {
     <div class="form-group">
       <label for="paymentDate">Data de Pagamento</label>
       <input id="paymentDate" v-model="paymentDate" type="date" required />
+    </div>
+    <div class="form-group">
+      <label for="availableDate">Data Disponivel para Pagamento</label>
+      <input id="availableDate" v-model="availableDate" type="date" />
     </div>
     <div class="form-group">
       <label for="dueDateDay">Dia de Vencimento</label>

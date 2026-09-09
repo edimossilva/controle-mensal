@@ -92,9 +92,15 @@ export class PaymentUseCases {
     year: number,
     month: number,
   ): UseCaseResult & { created: number; skipped: number } {
-    const templates = this.templateRepo.getAll()
-    if (templates.length === 0) {
+    const allTemplates = this.templateRepo.getAll()
+    if (allTemplates.length === 0) {
       return { success: false, error: 'Nenhum modelo cadastrado.', created: 0, skipped: 0 }
+    }
+
+    // Inactive models are kept for history but never generate new payments.
+    const templates = allTemplates.filter((t) => t.active)
+    if (templates.length === 0) {
+      return { success: false, error: 'Nenhum modelo ativo cadastrado.', created: 0, skipped: 0 }
     }
 
     const allPayments = this.paymentRepo.getAll()
@@ -117,6 +123,9 @@ export class PaymentUseCases {
         templateId: template.id,
         paymentDate,
         dueDateDay: template.dueDateDay,
+        availableDate: template.availableDateDay
+          ? this.dateInMonth(year, month, template.availableDateDay)
+          : undefined,
         value: template.value,
         quantity: template.quantity,
         status: 'pending',
@@ -146,8 +155,12 @@ export class PaymentUseCases {
 
   private buildPaymentDate(year: number, month: number, dueDateDay?: number): Date {
     if (!dueDateDay) return new Date(year, month, 1)
+    return this.dateInMonth(year, month, dueDateDay)
+  }
+
+  /** Clamps the day to the month's length, so a 31 lands on the last day of shorter months. */
+  private dateInMonth(year: number, month: number, day: number): Date {
     const lastDay = new Date(year, month + 1, 0).getDate()
-    const day = Math.min(dueDateDay, lastDay)
-    return new Date(year, month, day)
+    return new Date(year, month, Math.min(day, lastDay))
   }
 }

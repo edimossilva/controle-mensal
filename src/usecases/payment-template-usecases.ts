@@ -64,6 +64,15 @@ export class PaymentTemplateUseCases {
     return { success: true }
   }
 
+  setActive(id: string, active: boolean): UseCaseResult {
+    const template = this.templateRepo.getById(id)
+    if (!template) {
+      return { success: false, error: 'Modelo nao encontrado.' }
+    }
+    this.templateRepo.update({ ...template, active })
+    return { success: true }
+  }
+
   delete(id: string): UseCaseResult {
     const payments = this.paymentRepo.getByTemplateId(id)
     if (payments.length > 0) {

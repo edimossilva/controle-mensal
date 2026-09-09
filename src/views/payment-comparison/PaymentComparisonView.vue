@@ -8,7 +8,7 @@ import { usePaymentCategoryStore } from '@/stores/payment-category-store'
 import { useSortable } from '@/composables/use-sortable'
 import CurrencyInput from '@/components/CurrencyInput.vue'
 import ComparisonAmountCell from '@/components/ComparisonAmountCell.vue'
-import { lineTotal } from '@/entities'
+import { lineTotal, selectablePaymentTemplates } from '@/entities'
 import type { Payment, PaymentStatus } from '@/entities'
 import { formatCurrency, formatSignedCurrency } from '@/utils/currency'
 import type { PaymentComparisonRow } from '@/usecases'
@@ -123,9 +123,14 @@ const editOwnerId = ref('')
 const editValue = ref(0)
 const editQuantity = ref(1)
 const editDate = ref('')
+const editAvailableDate = ref('')
 const editDueDateDay = ref<number | undefined>()
 const editStatus = ref<PaymentStatus>('pending')
 const editNotes = ref('')
+
+const templateOptions = computed(() =>
+  selectablePaymentTemplates(templateStore.templates, editTemplateId.value),
+)
 
 function openEdit(payment: Payment) {
   dialogMode.value = 'edit'
@@ -138,6 +143,7 @@ function openEdit(payment: Payment) {
   editValue.value = payment.value
   editQuantity.value = payment.quantity
   editDate.value = payment.paymentDate.toISOString().slice(0, 10)
+  editAvailableDate.value = payment.availableDate?.toISOString().slice(0, 10) ?? ''
   editDueDateDay.value = payment.dueDateDay
   editStatus.value = payment.status
   editNotes.value = payment.notes ?? ''
@@ -149,7 +155,11 @@ function openEdit(payment: Payment) {
  * copying a 31st into a shorter month lands on its last day.
  */
 function dateInMonth(year: number, month: number, source: Payment): string {
-  const day = source.dueDateDay ?? source.paymentDate.getDate()
+  return dayInMonth(year, month, source.dueDateDay ?? source.paymentDate.getDate())
+}
+
+/** The same clamping, for a day that is already known. */
+function dayInMonth(year: number, month: number, day: number): string {
   const lastDay = new Date(year, month + 1, 0).getDate()
   return new Date(year, month, Math.min(day, lastDay)).toISOString().slice(0, 10)
 }
@@ -177,6 +187,9 @@ function openCreate(row: PaymentComparisonRow, target: 'a' | 'b') {
   editValue.value = source.value
   editQuantity.value = source.quantity
   editDate.value = dateInMonth(year, month, source)
+  editAvailableDate.value = source.availableDate
+    ? dayInMonth(year, month, source.availableDate.getDate())
+    : ''
   editDueDateDay.value = source.dueDateDay
   editStatus.value = 'pending'
   editNotes.value = source.notes ?? ''
@@ -204,6 +217,9 @@ function saveEdit() {
     value: editValue.value,
     quantity: editQuantity.value,
     paymentDate: new Date(editDate.value + 'T00:00:00'),
+    availableDate: editAvailableDate.value
+      ? new Date(editAvailableDate.value + 'T00:00:00')
+      : undefined,
     dueDateDay: editDueDateDay.value,
     status: editStatus.value,
     notes: editNotes.value || undefined,
@@ -394,8 +410,8 @@ onMounted(() => {
         <label for="editTemplateId">Modelo</label>
         <select id="editTemplateId" v-model="editTemplateId">
           <option value="">Nenhum</option>
-          <option v-for="t in templateStore.templates" :key="t.id" :value="t.id">
-            {{ t.name }}
+          <option v-for="t in templateOptions" :key="t.id" :value="t.id">
+            {{ t.active ? t.name : `${t.name} (inativo)` }}
           </option>
         </select>
       </div>
@@ -438,6 +454,10 @@ onMounted(() => {
         <p class="text-sm text-text-muted mt-1">
           Total: {{ formatCurrency(lineTotal({ value: editValue, quantity: editQuantity })) }}
         </p>
+      </div>
+      <div class="form-group">
+        <label for="editAvailableDate">Data Disponivel para Pagamento</label>
+        <input id="editAvailableDate" v-model="editAvailableDate" type="date" />
       </div>
       <div class="form-group">
         <label for="editDate">Data de Pagamento</label>

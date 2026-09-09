@@ -36,6 +36,7 @@ const editName = ref('')
 const editValue = ref(0)
 const editQuantity = ref(1)
 const editDate = ref('')
+const editAvailableDate = ref('')
 const editStatus = ref<PaymentStatus>('pending')
 const editCategoryId = ref('')
 const editNotes = ref('')
@@ -124,6 +125,7 @@ const { sortedItems, sortBy, sortClass } = useSortable(
     value: (p) => p.value,
     quantity: (p) => p.quantity,
     total: (p) => lineTotal(p),
+    availableDate: (p) => p.availableDate ?? new Date(0),
     date: (p) => p.paymentDate,
     status: (p) => p.status,
   },
@@ -177,9 +179,15 @@ function startEdit(payment: Payment) {
   editValue.value = payment.value
   editQuantity.value = payment.quantity
   editDate.value = payment.paymentDate.toISOString().slice(0, 10)
+  editAvailableDate.value = payment.availableDate?.toISOString().slice(0, 10) ?? ''
   editStatus.value = payment.status
   editCategoryId.value = payment.categoryId
   editNotes.value = payment.notes ?? ''
+}
+
+/** Marks a payment paid, or sends a paid one back to pending. */
+function togglePaid(payment: Payment) {
+  store.update({ ...payment, status: payment.status === 'paid' ? 'pending' : 'paid' })
 }
 
 function cancelEdit() {
@@ -208,6 +216,9 @@ function saveEdit() {
     value: editValue.value,
     quantity: editQuantity.value,
     paymentDate: new Date(editDate.value + 'T00:00:00'),
+    availableDate: editAvailableDate.value
+      ? new Date(editAvailableDate.value + 'T00:00:00')
+      : undefined,
     status: editStatus.value,
     categoryId: editCategoryId.value,
     notes: editNotes.value || undefined,
@@ -400,7 +411,8 @@ function handleCreateBatch() {
   </section>
 
   <section v-if="showGenerateSection" class="mb-6 p-5 bg-surface border border-border rounded-lg">
-    <h2 class="text-base !mb-4 !tracking-normal">Gerar pagamentos a partir dos modelos</h2>
+    <h2 class="text-base !mb-2 !tracking-normal">Gerar pagamentos a partir dos modelos</h2>
+    <p class="text-sm text-text-muted mb-4">Apenas modelos ativos geram pagamentos.</p>
     <form @submit.prevent="handleGenerate">
       <div class="flex items-end gap-4 flex-wrap">
         <div class="form-group !mb-0 flex-1 min-w-[140px]">
@@ -495,6 +507,9 @@ function handleCreateBatch() {
               <th :class="sortClass('value')" @click="sortBy('value')">Valor</th>
               <th :class="sortClass('quantity')" @click="sortBy('quantity')">Qtd.</th>
               <th :class="sortClass('total')" @click="sortBy('total')">Total</th>
+              <th :class="sortClass('availableDate')" @click="sortBy('availableDate')">
+                Data Disponivel
+              </th>
               <th :class="sortClass('date')" @click="sortBy('date')">Data Pagamento</th>
               <th :class="sortClass('status')" @click="sortBy('status')">Status</th>
               <th>Obs.</th>
@@ -537,6 +552,9 @@ function handleCreateBatch() {
                   {{ formatCurrency(lineTotal({ value: editValue, quantity: editQuantity })) }}
                 </td>
                 <td>
+                  <input v-model="editAvailableDate" type="date" class="inline-input" />
+                </td>
+                <td>
                   <input v-model="editDate" type="date" class="inline-input" />
                 </td>
                 <td>
@@ -552,7 +570,7 @@ function handleCreateBatch() {
                 <td />
               </tr>
               <tr v-if="editingPaymentId === payment.id" class="bg-surface!">
-                <td :colspan="status === 'pending' ? 12 : 11" class="py-2! border-b-0!">
+                <td :colspan="status === 'pending' ? 13 : 12" class="py-2! border-b-0!">
                   <div class="flex items-center gap-2">
                     <button
                       type="button"
@@ -593,11 +611,15 @@ function handleCreateBatch() {
                 <td>{{ formatCurrency(payment.value) }}</td>
                 <td>{{ payment.quantity }}</td>
                 <td>{{ formatCurrency(lineTotal(payment)) }}</td>
+                <td>{{ payment.availableDate ? formatDate(payment.availableDate) : '—' }}</td>
                 <td>{{ formatDate(payment.paymentDate) }}</td>
                 <td>{{ STATUS_LABELS[payment.status] }}</td>
                 <td>{{ payment.notes ?? '—' }}</td>
                 <td>
                   <div class="actions">
+                    <button type="button" class="btn-link" @click="togglePaid(payment)">
+                      {{ payment.status === 'paid' ? 'Desfazer' : 'Pagar' }}
+                    </button>
                     <button type="button" class="btn-link" @click="startEdit(payment)">
                       Editar
                     </button>
@@ -663,6 +685,9 @@ function handleCreateBatch() {
             <th :class="sortClass('value')" @click="sortBy('value')">Valor</th>
             <th :class="sortClass('quantity')" @click="sortBy('quantity')">Qtd.</th>
             <th :class="sortClass('total')" @click="sortBy('total')">Total</th>
+            <th :class="sortClass('availableDate')" @click="sortBy('availableDate')">
+              Data Disponivel
+            </th>
             <th :class="sortClass('date')" @click="sortBy('date')">Data Pagamento</th>
             <th :class="sortClass('status')" @click="sortBy('status')">Status</th>
             <th>Obs.</th>
@@ -684,6 +709,7 @@ function handleCreateBatch() {
             <td>{{ formatCurrency(payment.value) }}</td>
             <td>{{ payment.quantity }}</td>
             <td>{{ formatCurrency(lineTotal(payment)) }}</td>
+            <td>{{ payment.availableDate ? formatDate(payment.availableDate) : '—' }}</td>
             <td>{{ formatDate(payment.paymentDate) }}</td>
             <td>{{ STATUS_LABELS[payment.status] }}</td>
             <td>{{ payment.notes ?? '—' }}</td>

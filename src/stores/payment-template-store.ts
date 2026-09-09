@@ -51,6 +51,18 @@ export const usePaymentTemplateStore = defineStore('payment-template', () => {
     return result.success
   }
 
+  function setActive(id: string, active: boolean): boolean {
+    const result = createUseCases().setActive(id, active)
+    error.value = result.error ?? null
+    if (result.success) {
+      loadAll()
+      useNotificationStore().success(
+        active ? 'Modelo ativado com sucesso.' : 'Modelo desativado com sucesso.',
+      )
+    }
+    return result.success
+  }
+
   function remove(id: string): boolean {
     const result = createUseCases().delete(id)
     error.value = result.error ?? null
@@ -61,5 +73,5 @@ export const usePaymentTemplateStore = defineStore('payment-template', () => {
     return result.success
   }
 
-  return { templates, error, loadAll, getById, create, update, remove }
+  return { templates, error, loadAll, getById, create, update, setActive, remove }
 })
