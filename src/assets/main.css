@@ -209,6 +209,12 @@
     @apply text-danger bg-danger-dim;
   }
 
+  /* Compact select: keeps room for the arrow that the base `pr-9` reserves. */
+  .select-compact {
+    @apply w-auto py-1 pl-2 pr-7 text-[0.8125rem];
+    background-position: right 0.5rem center;
+  }
+
   th.sortable {
     @apply cursor-pointer select-none transition-colors duration-[120ms];
   }

@@ -122,11 +122,7 @@ function batchTotal(paymentIds: string[]): number {
         <label for="homeMonth" class="!mb-0 text-[0.8125rem] font-medium text-text-muted"
           >Mes</label
         >
-        <select
-          id="homeMonth"
-          v-model.number="filterMonth"
-          class="!w-auto !py-1 !px-2 text-[0.8125rem]"
-        >
+        <select id="homeMonth" v-model.number="filterMonth" class="select-compact">
           <option v-for="(name, index) in MONTH_NAMES" :key="index" :value="index">
             {{ name }}
           </option>
@@ -134,11 +130,7 @@ function batchTotal(paymentIds: string[]): number {
       </div>
       <div class="flex items-center gap-1.5">
         <label for="homeYear" class="!mb-0 text-[0.8125rem] font-medium text-text-muted">Ano</label>
-        <select
-          id="homeYear"
-          v-model.number="filterYear"
-          class="!w-auto !py-1 !px-2 text-[0.8125rem]"
-        >
+        <select id="homeYear" v-model.number="filterYear" class="select-compact">
           <option v-for="y in 6" :key="y" :value="now.getFullYear() - 3 + y">
             {{ now.getFullYear() - 3 + y }}
           </option>

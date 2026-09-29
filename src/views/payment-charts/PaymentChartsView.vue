@@ -270,7 +270,7 @@ onMounted(() => {
       <label for="groupBy" class="!mb-0 text-[0.8125rem] font-medium text-text-muted">
         Agrupar por
       </label>
-      <select id="groupBy" v-model="groupBy" class="!w-auto !py-1 !px-2 text-[0.8125rem]">
+      <select id="groupBy" v-model="groupBy" class="select-compact">
         <option value="category">Categoria</option>
         <option value="owner">Titular</option>
       </select>
@@ -279,11 +279,7 @@ onMounted(() => {
       <label for="monthCount" class="!mb-0 text-[0.8125rem] font-medium text-text-muted">
         Periodo
       </label>
-      <select
-        id="monthCount"
-        v-model.number="monthCount"
-        class="!w-auto !py-1 !px-2 text-[0.8125rem]"
-      >
+      <select id="monthCount" v-model.number="monthCount" class="select-compact">
         <option v-for="option in MONTH_COUNT_OPTIONS" :key="option" :value="option">
           Ultimos {{ option }} meses
         </option>
@@ -327,10 +323,10 @@ onMounted(() => {
   <div v-if="hasData" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
     <section class="chart-card lg:col-span-2">
       <header class="chart-card-header flex items-center justify-between gap-4">
-        <h2 class="chart-card-title">Evolucao mensal por {{ groupBy === 'category' ? 'categoria' : 'titular' }}</h2>
-        <span class="text-xs text-text-muted">
-          Clique em uma barra para ver os pagamentos
-        </span>
+        <h2 class="chart-card-title">
+          Evolucao mensal por {{ groupBy === 'category' ? 'categoria' : 'titular' }}
+        </h2>
+        <span class="text-xs text-text-muted"> Clique em uma barra para ver os pagamentos </span>
       </header>
       <div class="h-80 p-5 pt-2">
         <Bar :data="stackedChartData" :options="stackedBarOptions" />
@@ -364,11 +360,7 @@ onMounted(() => {
         <label for="totalsMonthCount" class="!mb-0 text-[0.8125rem] font-medium text-text-muted">
           Periodo
         </label>
-        <select
-          id="totalsMonthCount"
-          v-model.number="totalsMonthCount"
-          class="!w-auto !py-1 !px-2 text-[0.8125rem]"
-        >
+        <select id="totalsMonthCount" v-model.number="totalsMonthCount" class="select-compact">
           <option v-for="option in MONTH_COUNT_OPTIONS" :key="option" :value="option">
             Ultimos {{ option }} meses
           </option>
@@ -381,11 +373,7 @@ onMounted(() => {
     <p v-else class="p-5 !mb-0">Nenhum pagamento no periodo selecionado.</p>
   </section>
 
-  <dialog
-    ref="detailDialog"
-    class="!m-auto !min-w-[640px] max-w-[820px]"
-    @close="closeDetail"
-  >
+  <dialog ref="detailDialog" class="!m-auto !min-w-[640px] max-w-[820px]" @close="closeDetail">
     <template v-if="detailGroupId">
       <div class="flex items-center justify-between gap-4 mb-1">
         <div class="flex items-center gap-2.5">
@@ -394,7 +382,9 @@ onMounted(() => {
             :style="{ backgroundColor: groupColor(detailGroupId, detailGroupIndex) }"
           />
           <h2 class="text-[1.05rem] !mb-0 !tracking-normal">{{ groupName(detailGroupId) }}</h2>
-          <span class="text-xs font-semibold text-text-muted bg-black/[0.04] px-2 py-0.5 rounded-full">
+          <span
+            class="text-xs font-semibold text-text-muted bg-black/[0.04] px-2 py-0.5 rounded-full"
+          >
             {{ detailPayments.length }}
           </span>
         </div>

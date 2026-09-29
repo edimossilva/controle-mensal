@@ -83,11 +83,7 @@ function handleDelete() {
         <label for="batchMonth" class="!mb-0 text-[0.8125rem] font-medium text-text-muted"
           >Mes</label
         >
-        <select
-          id="batchMonth"
-          v-model.number="filterMonth"
-          class="!w-auto !py-1 !px-2 text-[0.8125rem]"
-        >
+        <select id="batchMonth" v-model.number="filterMonth" class="select-compact">
           <option v-for="(name, index) in MONTH_NAMES" :key="index" :value="index">
             {{ name }}
           </option>
@@ -97,11 +93,7 @@ function handleDelete() {
         <label for="batchYear" class="!mb-0 text-[0.8125rem] font-medium text-text-muted"
           >Ano</label
         >
-        <select
-          id="batchYear"
-          v-model.number="filterYear"
-          class="!w-auto !py-1 !px-2 text-[0.8125rem]"
-        >
+        <select id="batchYear" v-model.number="filterYear" class="select-compact">
           <option v-for="y in 6" :key="y" :value="now.getFullYear() - 3 + y">
             {{ now.getFullYear() - 3 + y }}
           </option>

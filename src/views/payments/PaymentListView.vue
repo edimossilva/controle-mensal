@@ -336,11 +336,7 @@ function handleCreateBatch() {
       <label for="filterMonth" class="!mb-0 text-[0.8125rem] font-medium text-text-muted"
         >Mes</label
       >
-      <select
-        id="filterMonth"
-        v-model.number="filterMonth"
-        class="!w-auto !py-1 !px-2 text-[0.8125rem]"
-      >
+      <select id="filterMonth" v-model.number="filterMonth" class="select-compact">
         <option v-for="(name, index) in MONTH_NAMES" :key="index" :value="index">
           {{ name }}
         </option>
@@ -348,11 +344,7 @@ function handleCreateBatch() {
     </div>
     <div class="flex items-center gap-1.5">
       <label for="filterYear" class="!mb-0 text-[0.8125rem] font-medium text-text-muted">Ano</label>
-      <select
-        id="filterYear"
-        v-model.number="filterYear"
-        class="!w-auto !py-1 !px-2 text-[0.8125rem]"
-      >
+      <select id="filterYear" v-model.number="filterYear" class="select-compact">
         <option v-for="y in 6" :key="y" :value="now.getFullYear() - 3 + y">
           {{ now.getFullYear() - 3 + y }}
         </option>
@@ -377,11 +369,7 @@ function handleCreateBatch() {
         <label for="moveMonth" class="!mb-0 text-[0.8125rem] font-medium text-text-muted"
           >Para mes</label
         >
-        <select
-          id="moveMonth"
-          v-model.number="moveTargetMonth"
-          class="!w-auto !py-1 !px-2 text-[0.8125rem]"
-        >
+        <select id="moveMonth" v-model.number="moveTargetMonth" class="select-compact">
           <option v-for="(name, index) in MONTH_NAMES" :key="index" :value="index">
             {{ name }}
           </option>
@@ -391,11 +379,7 @@ function handleCreateBatch() {
         <label for="moveYear" class="!mb-0 text-[0.8125rem] font-medium text-text-muted"
           >Para ano</label
         >
-        <select
-          id="moveYear"
-          v-model.number="moveTargetYear"
-          class="!w-auto !py-1 !px-2 text-[0.8125rem]"
-        >
+        <select id="moveYear" v-model.number="moveTargetYear" class="select-compact">
           <option v-for="y in 6" :key="y" :value="now.getFullYear() - 3 + y">
             {{ now.getFullYear() - 3 + y }}
           </option>
@@ -795,5 +779,10 @@ function handleCreateBatch() {
 
 .inline-input {
   @apply w-full min-w-[80px] px-1.5 py-1 text-[0.8125rem] border border-border rounded-sm bg-bg text-text;
+}
+
+select.inline-input {
+  @apply pr-6;
+  background-position: right 0.375rem center;
 }
 </style>
