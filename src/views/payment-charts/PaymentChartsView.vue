@@ -63,7 +63,8 @@ const SINGLE_MONTH = 0
 
 const now = new Date()
 const groupBy = ref<PaymentGroupBy>('category')
-const monthCount = ref(6)
+// The page opens on the current month; the rolling windows are one select away.
+const monthCount = ref(SINGLE_MONTH)
 const selectedMonth = ref(now.getMonth())
 const selectedYear = ref(now.getFullYear())
 const singleMonth = computed(() => monthCount.value === SINGLE_MONTH)
