@@ -14,6 +14,7 @@ export type {
   GroupTotals,
   GroupedMonthlyTotals,
   GroupPaymentShare,
+  MonthEntry,
 } from './payment-analytics-usecases'
 export type {
   ComparisonPresence,

@@ -43,8 +43,19 @@ export function groupTextLines(items: PositionedText[], pageWidth: number): stri
   return [...toLines(left), ...toLines(right)].filter((line) => line !== '')
 }
 
-/** Extracts the text of a PDF as lines in reading order. pdf.js is loaded on first use. */
-export async function extractPdfTextLines(data: ArrayBuffer): Promise<string[]> {
+/** Every line of a page read straight across, top to bottom, for single-column layouts. */
+export function singleColumnLines(items: PositionedText[]): string[] {
+  return toLines(items.filter((item) => item.text.trim() !== '')).filter((line) => line !== '')
+}
+
+/** The positioned text of one PDF page. */
+export interface PdfPage {
+  items: PositionedText[]
+  width: number
+}
+
+/** Reads the positioned text of every page of a PDF. pdf.js is loaded on first use. */
+export async function extractPdfPages(data: ArrayBuffer): Promise<PdfPage[]> {
   const [pdfjs, worker] = await Promise.all([
     import('pdfjs-dist'),
     import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
@@ -54,7 +65,7 @@ export async function extractPdfTextLines(data: ArrayBuffer): Promise<string[]> 
   const loadingTask = pdfjs.getDocument({ data: new Uint8Array(data) })
   try {
     const pdf = await loadingTask.promise
-    const lines: string[] = []
+    const pages: PdfPage[] = []
     for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
       const page = await pdf.getPage(pageNumber)
       const content = await page.getTextContent()
@@ -63,9 +74,9 @@ export async function extractPdfTextLines(data: ArrayBuffer): Promise<string[]> 
         if (!('str' in item)) continue
         items.push({ text: item.str, x: item.transform[4], y: item.transform[5] })
       }
-      lines.push(...groupTextLines(items, page.getViewport({ scale: 1 }).width))
+      pages.push({ items, width: page.getViewport({ scale: 1 }).width })
     }
-    return lines
+    return pages
   } finally {
     await loadingTask.destroy()
   }

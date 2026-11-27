@@ -25,8 +25,11 @@ export const usePaymentCategoryStore = defineStore('payment-category', () => {
   const categories = ref<PaymentCategory[]>([])
   const error = ref<string | null>(null)
 
+  /** Kept in alphabetical order, so every category select and list reads the same way. */
   function loadAll() {
-    categories.value = createUseCases().getAll()
+    categories.value = createUseCases()
+      .getAll()
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }))
   }
 
   function getById(id: string): PaymentCategory | undefined {

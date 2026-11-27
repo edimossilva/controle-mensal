@@ -1,11 +1,12 @@
 import type { ParsedStatement, PaymentStatementItem, StatementItemKind } from '@/entities'
-import { statementItemsTotal } from '@/entities'
-import type { StatementParser } from '@/usecases/ports'
-import { formatCurrency, parseCurrency } from '@/utils/currency'
-import { extractPdfTextLines } from './pdf-text-lines'
-
-const NOT_AN_INVOICE =
-  'Nao foi possivel ler a fatura. Apenas faturas do Santander em PDF sao suportadas.'
+import { parseCurrency } from '@/utils/currency'
+import {
+  NOT_AN_INVOICE,
+  amounts,
+  compact,
+  purchaseDate,
+  reconciliationWarnings,
+} from './statement-parsing'
 
 /** 'EDIMO SOUSA SILVA - 5480 XXXX XXXX 9985', optionally preceded by the virtual-card '@'. */
 const CARD_HEADER = /^(?:@\s*)?(.+?)\s*-\s*\d{4}\s*X{4}\s*X{4}\s*(\d{4})$/
@@ -14,21 +15,10 @@ const CARD_HEADER = /^(?:@\s*)?(.+?)\s*-\s*\d{4}\s*X{4}\s*X{4}\s*(\d{4})$/
 const ITEM =
   /^(?:\S\s+)?(\d{2})\/(\d{2})\s+(.+?)(?:\s+(\d{2}\/\d{2}))?\s+(-?[\d.]+,\d{2})(?:\s+(-?[\d.]+,\d{2}))?$/
 
-const AMOUNT = /-?[\d.]+,\d{2,}/g
-
 const SECTION_KINDS: Record<string, StatementItemKind> = {
   despesas: 'expense',
   parcelamentos: 'installment',
   pagamentoedemaiscreditos: 'credit',
-}
-
-/** Lowercased, without accents or spaces: headings come out of the PDF with uneven spacing. */
-function compact(line: string): string {
-  return line.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, '').toLowerCase()
-}
-
-function amounts(line: string): number[] {
-  return (line.match(AMOUNT) ?? []).map((raw) => parseCurrency(raw)).filter((n) => n !== null)
 }
 
 function findDueDate(lines: string[]): Date | undefined {
@@ -49,16 +39,6 @@ function findInvoiceTotal(lines: string[]): number | undefined {
     }
   }
   return undefined
-}
-
-/**
- * Invoices print purchases as day/month only. A purchase can't be later than
- * the due date, so a month after the due month belongs to the previous year.
- */
-function purchaseDate(day: number, month: number, reference: Date): Date {
-  const year =
-    month - 1 > reference.getMonth() ? reference.getFullYear() - 1 : reference.getFullYear()
-  return new Date(year, month - 1, day)
 }
 
 interface CardSection {
@@ -163,36 +143,15 @@ export function parseSantanderLines(lines: string[], fileName: string): ParsedSt
     throw new Error(NOT_AN_INVOICE)
   }
 
-  const warnings: string[] = []
-  for (const section of cards) {
-    const charged = Math.round(section.charged * 100) / 100
-    if (section.declared !== undefined && section.declared !== charged) {
-      warnings.push(
-        `Cartao final ${section.last4}: a fatura informa ${formatCurrency(section.declared)}, ` +
-          `mas os lancamentos lidos somam ${formatCurrency(charged)}.`,
-      )
-    }
-  }
-  const itemsTotal = statementItemsTotal(items)
-  if (itemsTotal !== invoiceTotal) {
-    warnings.push(
-      `Os lancamentos lidos somam ${formatCurrency(itemsTotal)}, ` +
-        `mas o total da fatura e ${formatCurrency(invoiceTotal)}.`,
-    )
-  }
+  const warnings = reconciliationWarnings(
+    cards.map((section) => ({
+      label: `Cartao final ${section.last4}`,
+      read: section.charged,
+      declared: section.declared,
+    })),
+    items,
+    invoiceTotal,
+  )
 
   return { issuer: 'santander', fileName, invoiceTotal, dueDate, items, warnings }
-}
-
-export class SantanderStatementParser implements StatementParser {
-  async parse(data: ArrayBuffer, fileName: string): Promise<ParsedStatement> {
-    let lines: string[]
-    try {
-      lines = await extractPdfTextLines(data)
-    } catch (error) {
-      console.error('Failed to read PDF:', error)
-      throw new Error(NOT_AN_INVOICE)
-    }
-    return parseSantanderLines(lines, fileName)
-  }
 }

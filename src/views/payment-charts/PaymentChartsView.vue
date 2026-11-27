@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Bar, Doughnut } from 'vue-chartjs'
 import type { ActiveElement, ChartEvent, Chart } from 'chart.js'
 import { usePaymentStore } from '@/stores/payment-store'
@@ -8,6 +8,7 @@ import { usePaymentAnalyticsStore } from '@/stores/payment-analytics-store'
 import { usePaymentCategoryStore } from '@/stores/payment-category-store'
 import { useOwnerStore } from '@/stores/owner-store'
 import { usePaymentTemplateStore } from '@/stores/payment-template-store'
+import { useSortable } from '@/composables/use-sortable'
 import type { PaymentStatus } from '@/entities'
 import { lineTotal } from '@/entities'
 import {
@@ -17,7 +18,7 @@ import {
   paletteColor,
   PRIMARY_COLOR,
 } from '@/components/charts/chart-config'
-import type { PaymentGroupBy, MonthPoint, GroupPaymentShare } from '@/usecases'
+import type { PaymentGroupBy, MonthPoint, GroupPaymentShare, MonthEntry } from '@/usecases'
 
 const paymentStore = usePaymentStore()
 const statementStore = usePaymentStatementStore()
@@ -254,22 +255,80 @@ function handleStackedBarClick(_event: ChartEvent, elements: ActiveElement[]) {
   detailDialog.value?.showModal()
 }
 
+// ── Single month: table of everything behind the charts ─────────
+/** The category or owner picked on a chart to narrow the table; null shows everything. */
+const selectedGroupId = ref<string | null>(null)
+
+const monthEntries = computed<MonthEntry[]>(() => {
+  if (!singleMonth.value) return []
+  void paymentStore.payments
+  void statementStore.statements
+  return analyticsStore.getEntriesForMonth(
+    { year: selectedYear.value, month: selectedMonth.value },
+    categoryFilter.value,
+  )
+})
+
+function entryGroupId(entry: MonthEntry): string {
+  return groupBy.value === 'category' ? entry.categoryId : entry.payment.ownerId
+}
+
+const visibleEntries = computed(() =>
+  selectedGroupId.value === null
+    ? monthEntries.value
+    : monthEntries.value.filter((entry) => entryGroupId(entry) === selectedGroupId.value),
+)
+
+const visibleEntriesTotal = computed(() =>
+  visibleEntries.value.reduce((sum, entry) => sum + entry.amount, 0),
+)
+
+const selectedGroupIndex = computed(() =>
+  groupedTotals.value.groups.findIndex((group) => group.groupId === selectedGroupId.value),
+)
+
+function paymentLabel(entry: MonthEntry): string {
+  if (entry.payment.name) return entry.payment.name
+  const template = entry.payment.templateId
+    ? templateStore.getById(entry.payment.templateId)
+    : undefined
+  return template?.name ?? 'Pagamento'
+}
+
+const {
+  sortedItems: sortedEntries,
+  sortBy: sortEntriesBy,
+  sortClass: entrySortClass,
+} = useSortable(
+  visibleEntries,
+  {
+    date: (entry) => entry.date,
+    payment: (entry) => paymentLabel(entry).toLowerCase(),
+    description: (entry) => entry.description.toLowerCase(),
+    category: (entry) => categoryName(entry.categoryId).toLowerCase(),
+    owner: (entry) => ownerName(entry.payment.ownerId).toLowerCase(),
+    value: (entry) => entry.amount,
+  },
+  { key: 'date' },
+)
+
+// A picked group only makes sense for the month and grouping it was picked in.
+watch([singleMonth, selectedMonth, selectedYear, groupBy, categoryFilter], () => {
+  selectedGroupId.value = null
+})
+
 /**
  * In single-month mode each ranking bar or doughnut slice is one group in one
- * month, so it can open the same payments dialog. Over several months a
- * bar/slice has no single month to show, and the click does nothing.
+ * month, so clicking it narrows the table to that group; clicking it again
+ * shows everything. Over several months the click does nothing.
  */
 function handleGroupClick(_event: ChartEvent, elements: ActiveElement[]) {
   if (!singleMonth.value) return
   const element = elements[0]
   if (!element) return
   const group = groupedTotals.value.groups[element.index]
-  const month = groupedTotals.value.months[0]
-  if (!group || !month) return
-  detailGroupId.value = group.groupId
-  detailGroupIndex.value = element.index
-  detailMonth.value = month
-  detailDialog.value?.showModal()
+  if (!group) return
+  selectedGroupId.value = selectedGroupId.value === group.groupId ? null : group.groupId
 }
 
 function setGroupCursor(_event: ChartEvent, elements: ActiveElement[], chart: Chart) {
@@ -415,7 +474,7 @@ onMounted(() => {
           {{ singleMonth ? `Distribuicao em ${selectedMonthLabel}` : 'Distribuicao no periodo' }}
         </h2>
         <span v-if="singleMonth" class="text-xs text-text-muted">
-          Clique para ver os pagamentos
+          Clique para filtrar a tabela
         </span>
       </header>
       <div class="h-80 p-5 pt-2">
@@ -429,11 +488,94 @@ onMounted(() => {
           {{ singleMonth ? `Ranking de ${selectedMonthLabel}` : 'Ranking do periodo' }}
         </h2>
         <span v-if="singleMonth" class="text-xs text-text-muted">
-          Clique para ver os pagamentos
+          Clique para filtrar a tabela
         </span>
       </header>
       <div class="h-80 p-5 pt-2">
         <Bar :data="rankingChartData" :options="horizontalBarOptions" />
+      </div>
+    </section>
+
+    <section v-if="singleMonth" class="chart-card lg:col-span-2">
+      <header class="chart-card-header flex items-center justify-between gap-4 flex-wrap">
+        <div class="flex items-center gap-3 flex-wrap">
+          <h2 class="chart-card-title">Itens de {{ selectedMonthLabel }}</h2>
+          <button
+            v-if="selectedGroupId !== null"
+            type="button"
+            class="filter-chip"
+            title="Mostrar todas"
+            @click="selectedGroupId = null"
+          >
+            <span
+              class="w-2.5 h-2.5 rounded-full shrink-0"
+              :style="{ backgroundColor: groupColor(selectedGroupId, selectedGroupIndex) }"
+            />
+            {{ groupName(selectedGroupId) }}
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <span class="text-sm text-text-secondary">
+          <strong>{{ visibleEntries.length }}</strong> item(ns) &mdash;
+          <strong>{{ formatCurrency(visibleEntriesTotal) }}</strong>
+        </span>
+      </header>
+      <div class="max-h-[70vh] overflow-auto">
+        <table v-if="sortedEntries.length" class="!mt-0 !border-0 !rounded-none">
+          <thead>
+            <tr>
+              <th :class="entrySortClass('date')" @click="sortEntriesBy('date')">Data</th>
+              <th :class="entrySortClass('payment')" @click="sortEntriesBy('payment')">
+                Pagamento
+              </th>
+              <th :class="entrySortClass('description')" @click="sortEntriesBy('description')">
+                Descricao
+              </th>
+              <th :class="entrySortClass('category')" @click="sortEntriesBy('category')">
+                Categoria
+              </th>
+              <th :class="entrySortClass('owner')" @click="sortEntriesBy('owner')">Titular</th>
+              <th :class="[entrySortClass('value'), 'text-right']" @click="sortEntriesBy('value')">
+                Valor
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="entry in sortedEntries" :key="entry.key">
+              <td class="whitespace-nowrap">{{ formatDate(entry.date) }}</td>
+              <td>
+                <RouterLink
+                  :to="{ name: 'payment-detail', params: { id: entry.payment.id } }"
+                  class="btn-link !px-0"
+                >
+                  {{ paymentLabel(entry) }}
+                </RouterLink>
+              </td>
+              <td>
+                {{ entry.description || '—' }}
+                <span v-if="entry.item" class="block text-xs text-text-muted">
+                  {{ entry.item.cardHolder
+                  }}<template v-if="entry.item.cardLast4">
+                    &middot; final {{ entry.item.cardLast4 }}</template
+                  >
+                </span>
+              </td>
+              <td>
+                <span
+                  class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold text-white"
+                  :style="{ backgroundColor: categoryColor(entry.categoryId) }"
+                >
+                  {{ categoryName(entry.categoryId) }}
+                </span>
+              </td>
+              <td>{{ ownerName(entry.payment.ownerId) }}</td>
+              <td class="text-right whitespace-nowrap" :class="{ positive: entry.amount < 0 }">
+                {{ formatCurrency(entry.amount) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p v-else class="p-5 !mb-0">Nenhum item para o filtro selecionado.</p>
       </div>
     </section>
   </div>
@@ -534,6 +676,15 @@ onMounted(() => {
 
 <style scoped>
 @reference "../../assets/main.css";
+
+.filter-chip {
+  @apply inline-flex items-center gap-1.5 px-2 py-0.5 text-[0.8125rem] font-medium text-text-secondary
+         bg-primary-dim border-none rounded-full cursor-pointer transition-colors duration-[120ms];
+}
+
+.filter-chip:hover {
+  @apply text-text;
+}
 
 .chart-card {
   @apply bg-surface border border-border rounded-lg overflow-hidden;

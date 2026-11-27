@@ -6,6 +6,7 @@ import type {
   MonthlyTotal,
   GroupedMonthlyTotals,
   GroupPaymentShare,
+  MonthEntry,
 } from '@/usecases'
 import {
   getPaymentRepository,
@@ -39,5 +40,14 @@ export const usePaymentAnalyticsStore = defineStore('payment-analytics', () => {
     return createUseCases().getPaymentsForGroupInMonth(groupBy, groupId, month, categoryIds)
   }
 
-  return { getMonthlyTotals, getMonthlyTotalsByGroup, getPaymentsForGroupInMonth }
+  function getEntriesForMonth(month: MonthPoint, categoryIds?: readonly string[]): MonthEntry[] {
+    return createUseCases().getEntriesForMonth(month, categoryIds)
+  }
+
+  return {
+    getMonthlyTotals,
+    getMonthlyTotalsByGroup,
+    getPaymentsForGroupInMonth,
+    getEntriesForMonth,
+  }
 })

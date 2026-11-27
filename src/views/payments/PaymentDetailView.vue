@@ -102,29 +102,52 @@ function categoryColor(categoryId: string): string {
   return categoryStore.getById(categoryId)?.color ?? '#888'
 }
 
-function cardKey(item: PaymentStatementItem): string {
-  return `${item.cardHolder}|${item.cardLast4}`
+/**
+ * Santander prints one block per card, so its items are grouped by card. Other
+ * invoices are organised by cardholder, with the card (often a virtual one,
+ * different on every line) printed on each item -- those group by holder only.
+ */
+function groupsPerCard(issuer: string | undefined): boolean {
+  return issuer === 'santander'
 }
 
-/** Groups items by card, keeping the cards in the order they appear on the invoice. */
-function groupByCard(items: PaymentStatementItem[], cardOrder: string[]): CardGroup[] {
+function cardKey(item: PaymentStatementItem, perCard: boolean): string {
+  return perCard ? `${item.cardHolder}|${item.cardLast4}` : item.cardHolder
+}
+
+/**
+ * Groups items by card or cardholder, keeping the groups in the order they
+ * appear in `invoiceItems` (the invoice's own order).
+ */
+function groupByCard(
+  items: PaymentStatementItem[],
+  invoiceItems: PaymentStatementItem[],
+  perCard: boolean,
+): CardGroup[] {
+  const order = [...new Set(invoiceItems.map((item) => cardKey(item, perCard)))]
   const groups = new Map<string, CardGroup>()
   for (const item of items) {
-    const key = cardKey(item)
+    const key = cardKey(item, perCard)
     let group = groups.get(key)
     if (!group) {
-      group = { key, holder: item.cardHolder, last4: item.cardLast4, items: [], total: 0 }
+      group = {
+        key,
+        holder: item.cardHolder,
+        last4: perCard ? item.cardLast4 : '',
+        items: [],
+        total: 0,
+      }
       groups.set(key, group)
     }
     group.items.push(item)
   }
   return [...groups.values()]
     .map((group) => ({ ...group, total: statementItemsTotal(group.items) }))
-    .sort((a, b) => cardOrder.indexOf(a.key) - cardOrder.indexOf(b.key))
+    .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
 }
 
-function cardOrderOf(items: PaymentStatementItem[]): string[] {
-  return [...new Set(items.map(cardKey))]
+function groupLabel(group: CardGroup): string {
+  return group.last4 ? `${group.holder} · final ${group.last4}` : group.holder
 }
 
 const filteredItems = computed(() => {
@@ -169,13 +192,17 @@ const { sortedItems, sortBy, sortClass } = useSortable(
 )
 
 const cardGroups = computed(() =>
-  groupByCard(sortedItems.value, cardOrderOf(statement.value?.items ?? [])),
+  groupByCard(
+    sortedItems.value,
+    statement.value?.items ?? [],
+    groupsPerCard(statement.value?.issuer),
+  ),
 )
 const filteredTotal = computed(() => statementItemsTotal(filteredItems.value))
 
 const previewGroups = computed(() => {
   const items = preview.value?.items ?? []
-  return groupByCard(items, cardOrderOf(items))
+  return groupByCard(items, items, groupsPerCard(preview.value?.issuer))
 })
 
 /** How far the payment's own total is from what the invoice says is due. */
@@ -334,7 +361,7 @@ function handleRemove() {
         </thead>
         <tbody>
           <tr v-for="group in previewGroups" :key="group.key">
-            <td>{{ group.holder }} &middot; final {{ group.last4 }}</td>
+            <td>{{ groupLabel(group) }}</td>
             <td class="text-right">{{ group.items.length }}</td>
             <td class="text-right">{{ formatCurrency(group.total) }}</td>
           </tr>
@@ -451,7 +478,7 @@ function handleRemove() {
           >
             <div class="flex items-center gap-2.5">
               <h3 class="text-[0.9375rem] font-semibold !mb-0">
-                {{ group.holder }} &middot; final {{ group.last4 }}
+                {{ groupLabel(group) }}
               </h3>
               <span
                 class="text-xs font-semibold text-text-muted bg-black/[0.04] px-2 py-0.5 rounded-full"
@@ -497,6 +524,12 @@ function handleRemove() {
                   <td class="whitespace-nowrap">{{ formatDate(item.date) }}</td>
                   <td>
                     {{ item.description }}
+                    <span
+                      v-if="!group.last4 && item.cardLast4"
+                      class="block text-xs text-text-muted"
+                    >
+                      final {{ item.cardLast4 }}
+                    </span>
                     <span v-if="item.valueUsd" class="block text-xs text-text-muted">
                       {{ formatUsd(item.valueUsd)
                       }}<template v-if="item.exchangeRate">

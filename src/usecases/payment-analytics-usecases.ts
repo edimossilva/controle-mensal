@@ -1,5 +1,5 @@
-import type { Payment } from '@/entities'
-import { paymentCategoryShares } from '@/entities'
+import type { Payment, PaymentStatementItem } from '@/entities'
+import { itemCategoryId, lineTotal, paymentCategoryShares } from '@/entities'
 import type { PaymentRepository, PaymentStatementRepository } from './ports'
 
 export type PaymentGroupBy = 'category' | 'owner'
@@ -27,6 +27,21 @@ export interface GroupedMonthlyTotals {
 /** A payment together with the part of its total that counts in the group being inspected. */
 export interface GroupPaymentShare {
   payment: Payment
+  amount: number
+}
+
+/** One line of a month's spending: a whole payment, or one item of its imported invoice. */
+export interface MonthEntry {
+  /** Unique within the month, for use as a row key. */
+  key: string
+  payment: Payment
+  /** Set when the entry is an invoice item rather than the payment itself. */
+  item?: PaymentStatementItem
+  /** The item's purchase date, or the payment date. */
+  date: Date
+  /** The item's description; empty for a payment without an invoice. */
+  description: string
+  categoryId: string
   amount: number
 }
 
@@ -148,6 +163,68 @@ export class PaymentAnalyticsUseCases {
       }
     }
     return rows.sort((a, b) => a.payment.paymentDate.getTime() - b.payment.paymentDate.getTime())
+  }
+
+  /**
+   * Everything a month's totals are made of, one entry per line: a payment
+   * without an invoice is a single entry, and one with an invoice is listed
+   * item by item. When the payment's value differs from its items, the
+   * difference gets an entry of its own under the payment's category, so the
+   * entries always add up to what the charts show.
+   */
+  getEntriesForMonth(month: MonthPoint, categoryIds?: readonly string[]): MonthEntry[] {
+    const allowedCategoryIds = categoryIds ? new Set(categoryIds) : null
+    const entries: MonthEntry[] = []
+    for (const payment of this.paymentRepo.getAll()) {
+      if (
+        payment.status === 'skipped' ||
+        payment.paymentDate.getFullYear() !== month.year ||
+        payment.paymentDate.getMonth() !== month.month
+      ) {
+        continue
+      }
+      const total = lineTotal(payment)
+      const items = this.statementRepo.getById(payment.id)?.items ?? []
+      if (items.length === 0) {
+        entries.push({
+          key: payment.id,
+          payment,
+          date: payment.paymentDate,
+          description: '',
+          categoryId: payment.categoryId,
+          amount: total,
+        })
+        continue
+      }
+
+      let itemsCents = 0
+      for (const item of items) {
+        itemsCents += Math.round(item.value * 100)
+        entries.push({
+          key: `${payment.id}:${item.id}`,
+          payment,
+          item,
+          date: item.date,
+          description: item.description,
+          categoryId: itemCategoryId(item, payment),
+          amount: item.value,
+        })
+      }
+      const remainderCents = Math.round(total * 100) - itemsCents
+      if (remainderCents !== 0) {
+        entries.push({
+          key: `${payment.id}:remainder`,
+          payment,
+          date: payment.paymentDate,
+          description: 'Diferenca para o total do pagamento',
+          categoryId: payment.categoryId,
+          amount: remainderCents / 100,
+        })
+      }
+    }
+    return entries
+      .filter((entry) => !allowedCategoryIds || allowedCategoryIds.has(entry.categoryId))
+      .sort((a, b) => a.date.getTime() - b.date.getTime())
   }
 
   /**

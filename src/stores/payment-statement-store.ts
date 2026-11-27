@@ -8,7 +8,7 @@ import {
   getPaymentRepository,
   getPaymentStatementRepository,
 } from '@/adapters/repositories/repository-provider'
-import { SantanderStatementParser } from '@/adapters/pdf/santander-statement-parser'
+import { InvoiceStatementParser } from '@/adapters/pdf/invoice-statement-parser'
 import { useNotificationStore } from './notification-store'
 import { usePaymentStore } from './payment-store'
 
@@ -39,7 +39,7 @@ export const usePaymentStatementStore = defineStore('payment-statement', () => {
     parsing.value = true
     error.value = null
     try {
-      return await new SantanderStatementParser().parse(await file.arrayBuffer(), file.name)
+      return await new InvoiceStatementParser().parse(await file.arrayBuffer(), file.name)
     } catch (e) {
       error.value = e instanceof Error ? e.message : 'Nao foi possivel ler a fatura.'
       useNotificationStore().error(error.value)
