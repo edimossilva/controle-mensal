@@ -7,6 +7,7 @@ import {
   getPaymentTemplateRepository,
   getOwnerRepository,
   getPaymentCategoryRepository,
+  getPaymentStatementRepository,
 } from '@/adapters/repositories/repository-provider'
 import { useNotificationStore } from './notification-store'
 
@@ -16,6 +17,7 @@ function createUseCases() {
     getPaymentTemplateRepository(),
     getOwnerRepository(),
     getPaymentCategoryRepository(),
+    getPaymentStatementRepository(),
   )
 }
 

@@ -3,13 +3,15 @@ import { computed, onMounted, ref } from 'vue'
 import { usePaymentStore } from '@/stores/payment-store'
 import { usePaymentCategoryStore } from '@/stores/payment-category-store'
 import { usePaymentBatchStore } from '@/stores/payment-batch-store'
+import { usePaymentStatementStore } from '@/stores/payment-statement-store'
 import type { PaymentStatus } from '@/entities/payment'
-import { lineTotal } from '@/entities'
+import { lineTotal, paymentCategoryShares } from '@/entities'
 import { formatCurrency } from '@/utils/currency'
 
 const paymentStore = usePaymentStore()
 const categoryStore = usePaymentCategoryStore()
 const batchStore = usePaymentBatchStore()
+const statementStore = usePaymentStatementStore()
 
 const now = new Date()
 const filterYear = ref(now.getFullYear())
@@ -40,6 +42,7 @@ onMounted(() => {
   paymentStore.loadAll()
   categoryStore.loadAll()
   batchStore.loadAll()
+  statementStore.loadAll()
 })
 
 // ── Current month payments ──────────────────────────────────────
@@ -67,9 +70,13 @@ const monthProgress = computed(() => {
 
 // ── Category breakdown (current month) ──────────────────────────
 const categoryBreakdown = computed(() => {
+  // A payment with an imported invoice is split by the categories of its items.
+  const statements = new Map(statementStore.statements.map((s) => [s.id, s]))
   const map = new Map<string, number>()
   for (const p of monthPayments.value) {
-    map.set(p.categoryId, (map.get(p.categoryId) ?? 0) + lineTotal(p))
+    for (const share of paymentCategoryShares(p, statements.get(p.id))) {
+      map.set(share.categoryId, (map.get(share.categoryId) ?? 0) + share.amount)
+    }
   }
   return [...map.entries()]
     .map(([catId, total]) => ({
@@ -274,7 +281,7 @@ function batchTotal(paymentIds: string[]): number {
           <div
             class="h-full rounded-full transition-[width] duration-[400ms] ease-out min-w-1"
             :style="{
-              width: (monthTotalAll > 0 ? (cat.total / monthTotalAll) * 100 : 0) + '%',
+              width: (monthTotalAll > 0 ? Math.max(0, cat.total / monthTotalAll) * 100 : 0) + '%',
               backgroundColor: cat.color,
             }"
           />

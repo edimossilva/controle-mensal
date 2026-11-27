@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, toRef } from 'vue'
+import { computed, onMounted, ref, toRef } from 'vue'
 import { usePaymentCategoryStore } from '@/stores/payment-category-store'
 import { useSortable } from '@/composables/use-sortable'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
@@ -11,6 +11,11 @@ const pendingDeleteId = ref<string>()
 const { sortedItems, sortBy, sortClass } = useSortable(toRef(store, 'categories'), {
   name: (c) => c.name.toLowerCase(),
   description: (c) => (c.description ?? '').toLowerCase(),
+})
+
+const hasRepeatedColors = computed(() => {
+  const colors = store.categories.map((category) => category.color.toLowerCase())
+  return new Set(colors).size < colors.length
 })
 
 onMounted(() => store.loadAll())
@@ -30,7 +35,18 @@ function handleDelete() {
 <template>
   <div class="flex items-center justify-between mb-6">
     <h1 class="!mb-0">Categorias de Pagamento</h1>
-    <RouterLink to="/payment-categories/new" class="btn">Nova Categoria</RouterLink>
+    <div class="flex gap-2 flex-wrap">
+      <button
+        v-if="hasRepeatedColors"
+        type="button"
+        class="btn btn-secondary"
+        title="Da uma cor diferente as categorias que repetem a cor de outra"
+        @click="store.makeColorsUnique()"
+      >
+        Corrigir cores repetidas
+      </button>
+      <RouterLink to="/payment-categories/new" class="btn">Nova Categoria</RouterLink>
+    </div>
   </div>
 
   <p v-if="store.error" class="error">{{ store.error }}</p>

@@ -3,11 +3,12 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { Bar, Doughnut } from 'vue-chartjs'
 import type { ActiveElement, ChartEvent, Chart } from 'chart.js'
 import { usePaymentStore } from '@/stores/payment-store'
+import { usePaymentStatementStore } from '@/stores/payment-statement-store'
 import { usePaymentAnalyticsStore } from '@/stores/payment-analytics-store'
 import { usePaymentCategoryStore } from '@/stores/payment-category-store'
 import { useOwnerStore } from '@/stores/owner-store'
 import { usePaymentTemplateStore } from '@/stores/payment-template-store'
-import type { Payment, PaymentStatus } from '@/entities'
+import type { PaymentStatus } from '@/entities'
 import { lineTotal } from '@/entities'
 import {
   barChartOptions,
@@ -16,9 +17,10 @@ import {
   paletteColor,
   PRIMARY_COLOR,
 } from '@/components/charts/chart-config'
-import type { PaymentGroupBy, MonthPoint } from '@/usecases'
+import type { PaymentGroupBy, MonthPoint, GroupPaymentShare } from '@/usecases'
 
 const paymentStore = usePaymentStore()
+const statementStore = usePaymentStatementStore()
 const analyticsStore = usePaymentAnalyticsStore()
 const categoryStore = usePaymentCategoryStore()
 const ownerStore = useOwnerStore()
@@ -55,8 +57,18 @@ const MONTH_ABBREVIATIONS = [
   'Dez',
 ]
 
+/** Value of the period select that means "one chosen month" instead of a rolling window. */
+const SINGLE_MONTH = 0
+
+const now = new Date()
 const groupBy = ref<PaymentGroupBy>('category')
 const monthCount = ref(6)
+const selectedMonth = ref(now.getMonth())
+const selectedYear = ref(now.getFullYear())
+const singleMonth = computed(() => monthCount.value === SINGLE_MONTH)
+const selectedMonthLabel = computed(
+  () => `${MONTH_NAMES[selectedMonth.value]} ${selectedYear.value}`,
+)
 const totalsMonthCount = ref(12)
 
 const selectedCategoryIds = reactive(new Set<string>())
@@ -91,11 +103,21 @@ const categoryFilter = computed(() => [...selectedCategoryIds])
 // trigger `loadAll()`, which recomputes everything below.
 const monthlyTotals = computed(() => {
   void paymentStore.payments
+  void statementStore.statements
   return analyticsStore.getMonthlyTotals(totalsMonthCount.value, categoryFilter.value)
 })
 
 const groupedTotals = computed(() => {
   void paymentStore.payments
+  void statementStore.statements
+  if (singleMonth.value) {
+    return analyticsStore.getMonthlyTotalsByGroup(
+      1,
+      groupBy.value,
+      categoryFilter.value,
+      new Date(selectedYear.value, selectedMonth.value, 1),
+    )
+  }
   return analyticsStore.getMonthlyTotalsByGroup(
     monthCount.value,
     groupBy.value,
@@ -185,9 +207,10 @@ const detailGroupId = ref<string | null>(null)
 const detailGroupIndex = ref(0)
 const detailMonth = ref<MonthPoint | null>(null)
 
-const detailPayments = computed<Payment[]>(() => {
+const detailPayments = computed<GroupPaymentShare[]>(() => {
   if (!detailGroupId.value || !detailMonth.value) return []
   void paymentStore.payments
+  void statementStore.statements
   return analyticsStore.getPaymentsForGroupInMonth(
     groupBy.value,
     detailGroupId.value,
@@ -196,9 +219,7 @@ const detailPayments = computed<Payment[]>(() => {
   )
 })
 
-const detailTotal = computed(() =>
-  detailPayments.value.reduce((sum, payment) => sum + lineTotal(payment), 0),
-)
+const detailTotal = computed(() => detailPayments.value.reduce((sum, row) => sum + row.amount, 0))
 
 function ownerName(ownerId: string): string {
   return ownerStore.getById(ownerId)?.name ?? 'Desconhecido'
@@ -233,6 +254,28 @@ function handleStackedBarClick(_event: ChartEvent, elements: ActiveElement[]) {
   detailDialog.value?.showModal()
 }
 
+/**
+ * In single-month mode each ranking bar or doughnut slice is one group in one
+ * month, so it can open the same payments dialog. Over several months a
+ * bar/slice has no single month to show, and the click does nothing.
+ */
+function handleGroupClick(_event: ChartEvent, elements: ActiveElement[]) {
+  if (!singleMonth.value) return
+  const element = elements[0]
+  if (!element) return
+  const group = groupedTotals.value.groups[element.index]
+  const month = groupedTotals.value.months[0]
+  if (!group || !month) return
+  detailGroupId.value = group.groupId
+  detailGroupIndex.value = element.index
+  detailMonth.value = month
+  detailDialog.value?.showModal()
+}
+
+function setGroupCursor(_event: ChartEvent, elements: ActiveElement[], chart: Chart) {
+  chart.canvas.style.cursor = singleMonth.value && elements.length > 0 ? 'pointer' : 'default'
+}
+
 function closeDetail() {
   detailDialog.value?.close()
   detailGroupId.value = null
@@ -249,11 +292,20 @@ const stackedBarOptions = {
   onClick: handleStackedBarClick,
   onHover: setPointerCursor,
 }
-const horizontalBarOptions = barChartOptions({ horizontal: true })
-const doughnutOptions = doughnutChartOptions()
+const horizontalBarOptions = {
+  ...barChartOptions({ horizontal: true }),
+  onClick: handleGroupClick,
+  onHover: setGroupCursor,
+}
+const doughnutOptions = {
+  ...doughnutChartOptions(),
+  onClick: handleGroupClick,
+  onHover: setGroupCursor,
+}
 
 onMounted(() => {
   paymentStore.loadAll()
+  statementStore.loadAll()
   categoryStore.loadAll()
   ownerStore.loadAll()
   for (const category of categoryStore.categories) {
@@ -280,13 +332,37 @@ onMounted(() => {
         Periodo
       </label>
       <select id="monthCount" v-model.number="monthCount" class="select-compact">
+        <option :value="SINGLE_MONTH">Mes unico</option>
         <option v-for="option in MONTH_COUNT_OPTIONS" :key="option" :value="option">
           Ultimos {{ option }} meses
         </option>
       </select>
     </div>
+    <template v-if="singleMonth">
+      <div class="flex items-center gap-1.5">
+        <label for="selectedMonth" class="!mb-0 text-[0.8125rem] font-medium text-text-muted">
+          Mes
+        </label>
+        <select id="selectedMonth" v-model.number="selectedMonth" class="select-compact">
+          <option v-for="(name, index) in MONTH_NAMES" :key="index" :value="index">
+            {{ name }}
+          </option>
+        </select>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <label for="selectedYear" class="!mb-0 text-[0.8125rem] font-medium text-text-muted">
+          Ano
+        </label>
+        <select id="selectedYear" v-model.number="selectedYear" class="select-compact">
+          <option v-for="y in 6" :key="y" :value="now.getFullYear() - 3 + y">
+            {{ now.getFullYear() - 3 + y }}
+          </option>
+        </select>
+      </div>
+    </template>
     <span v-if="hasData" class="text-sm text-text-secondary ml-auto">
-      Total do periodo: <strong>{{ formatCurrency(periodTotal) }}</strong>
+      {{ singleMonth ? `Total de ${selectedMonthLabel}` : 'Total do periodo' }}:
+      <strong>{{ formatCurrency(periodTotal) }}</strong>
     </span>
   </div>
 
@@ -321,7 +397,7 @@ onMounted(() => {
   </section>
 
   <div v-if="hasData" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-    <section class="chart-card lg:col-span-2">
+    <section v-if="!singleMonth" class="chart-card lg:col-span-2">
       <header class="chart-card-header flex items-center justify-between gap-4">
         <h2 class="chart-card-title">
           Evolucao mensal por {{ groupBy === 'category' ? 'categoria' : 'titular' }}
@@ -334,8 +410,13 @@ onMounted(() => {
     </section>
 
     <section class="chart-card">
-      <header class="chart-card-header">
-        <h2 class="chart-card-title">Distribuicao no periodo</h2>
+      <header class="chart-card-header flex items-center justify-between gap-4">
+        <h2 class="chart-card-title">
+          {{ singleMonth ? `Distribuicao em ${selectedMonthLabel}` : 'Distribuicao no periodo' }}
+        </h2>
+        <span v-if="singleMonth" class="text-xs text-text-muted">
+          Clique para ver os pagamentos
+        </span>
       </header>
       <div class="h-80 p-5 pt-2">
         <Doughnut :data="distributionChartData" :options="doughnutOptions" />
@@ -343,8 +424,13 @@ onMounted(() => {
     </section>
 
     <section class="chart-card">
-      <header class="chart-card-header">
-        <h2 class="chart-card-title">Ranking do periodo</h2>
+      <header class="chart-card-header flex items-center justify-between gap-4">
+        <h2 class="chart-card-title">
+          {{ singleMonth ? `Ranking de ${selectedMonthLabel}` : 'Ranking do periodo' }}
+        </h2>
+        <span v-if="singleMonth" class="text-xs text-text-muted">
+          Clique para ver os pagamentos
+        </span>
       </header>
       <div class="h-80 p-5 pt-2">
         <Bar :data="rankingChartData" :options="horizontalBarOptions" />
@@ -409,7 +495,7 @@ onMounted(() => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="payment in detailPayments" :key="payment.id">
+            <tr v-for="{ payment, amount } in detailPayments" :key="payment.id">
               <td>{{ formatDate(payment.paymentDate) }}</td>
               <td>{{ templateName(payment.templateId) }}</td>
               <td>{{ payment.name ?? '—' }}</td>
@@ -424,8 +510,11 @@ onMounted(() => {
                 </span>
               </td>
               <td>
-                {{ formatCurrency(lineTotal(payment)) }}
-                <span v-if="payment.quantity > 1" class="text-xs text-text-muted">
+                {{ formatCurrency(amount) }}
+                <span v-if="amount !== lineTotal(payment)" class="text-xs text-text-muted">
+                  de {{ formatCurrency(lineTotal(payment)) }}
+                </span>
+                <span v-else-if="payment.quantity > 1" class="text-xs text-text-muted">
                   x{{ payment.quantity }}
                 </span>
               </td>

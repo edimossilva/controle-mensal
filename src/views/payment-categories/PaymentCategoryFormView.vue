@@ -10,7 +10,8 @@ const { isEditMode, existing } = useEntityForm((id) => store.getById(id))
 
 const name = ref('')
 const description = ref('')
-const color = ref('#22d3ee')
+// A new category starts on a colour no other category uses.
+const color = ref(store.nextColor())
 
 watch(existing, (entity) => {
   if (entity) {

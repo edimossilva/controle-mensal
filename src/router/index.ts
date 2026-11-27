@@ -45,6 +45,21 @@ const router = createRouter({
       component: () => import('@/views/payment-categories/PaymentCategoryFormView.vue'),
     },
     {
+      path: '/category-matches',
+      name: 'category-match-list',
+      component: () => import('@/views/category-matches/CategoryMatchListView.vue'),
+    },
+    {
+      path: '/category-matches/new',
+      name: 'category-match-create',
+      component: () => import('@/views/category-matches/CategoryMatchFormView.vue'),
+    },
+    {
+      path: '/category-matches/:id/edit',
+      name: 'category-match-edit',
+      component: () => import('@/views/category-matches/CategoryMatchFormView.vue'),
+    },
+    {
       path: '/payment-templates',
       name: 'payment-template-list',
       component: () => import('@/views/payment-templates/PaymentTemplateListView.vue'),
@@ -73,6 +88,11 @@ const router = createRouter({
       path: '/payments/:id/edit',
       name: 'payment-edit',
       component: () => import('@/views/payments/PaymentFormView.vue'),
+    },
+    {
+      path: '/payments/:id',
+      name: 'payment-detail',
+      component: () => import('@/views/payments/PaymentDetailView.vue'),
     },
     {
       path: '/payment-batches',

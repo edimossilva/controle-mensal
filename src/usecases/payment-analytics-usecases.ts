@@ -1,6 +1,6 @@
 import type { Payment } from '@/entities'
-import { lineTotal } from '@/entities'
-import type { PaymentRepository } from './ports'
+import { paymentCategoryShares } from '@/entities'
+import type { PaymentRepository, PaymentStatementRepository } from './ports'
 
 export type PaymentGroupBy = 'category' | 'owner'
 
@@ -24,6 +24,22 @@ export interface GroupedMonthlyTotals {
   groups: GroupTotals[]
 }
 
+/** A payment together with the part of its total that counts in the group being inspected. */
+export interface GroupPaymentShare {
+  payment: Payment
+  amount: number
+}
+
+interface CountedPayment {
+  payment: Payment
+  /** The payment's category shares, already narrowed to the selected categories. */
+  shares: { categoryId: string; amount: number }[]
+}
+
+function sumAmounts(shares: { amount: number }[]): number {
+  return shares.reduce((sum, share) => sum + share.amount, 0)
+}
+
 function lastMonths(monthCount: number, referenceDate: Date): MonthPoint[] {
   const months: MonthPoint[] = []
   for (let offset = monthCount - 1; offset >= 0; offset--) {
@@ -38,7 +54,10 @@ function monthKey(year: number, month: number): string {
 }
 
 export class PaymentAnalyticsUseCases {
-  constructor(private paymentRepo: PaymentRepository) {}
+  constructor(
+    private paymentRepo: PaymentRepository,
+    private statementRepo: PaymentStatementRepository,
+  ) {}
 
   getMonthlyTotals(
     monthCount: number,
@@ -50,11 +69,11 @@ export class PaymentAnalyticsUseCases {
       months.map(({ year, month }) => [monthKey(year, month), 0]),
     )
 
-    for (const payment of this.getCountablePayments(categoryIds)) {
+    for (const { payment, shares } of this.getCountedPayments(categoryIds)) {
       const key = monthKey(payment.paymentDate.getFullYear(), payment.paymentDate.getMonth())
       const current = totalsByMonth.get(key)
       if (current !== undefined) {
-        totalsByMonth.set(key, current + lineTotal(payment))
+        totalsByMonth.set(key, current + sumAmounts(shares))
       }
     }
 
@@ -77,18 +96,20 @@ export class PaymentAnalyticsUseCases {
     )
     const totalsByGroup = new Map<string, number[]>()
 
-    for (const payment of this.getCountablePayments(categoryIds)) {
+    for (const { payment, shares } of this.getCountedPayments(categoryIds)) {
       const key = monthKey(payment.paymentDate.getFullYear(), payment.paymentDate.getMonth())
       const monthIndex = monthIndexByKey.get(key)
       if (monthIndex === undefined) continue
 
-      const groupId = groupBy === 'category' ? payment.categoryId : payment.ownerId
-      let totals = totalsByGroup.get(groupId)
-      if (!totals) {
-        totals = Array.from({ length: months.length }, () => 0)
-        totalsByGroup.set(groupId, totals)
+      for (const share of shares) {
+        const groupId = groupBy === 'category' ? share.categoryId : payment.ownerId
+        let totals = totalsByGroup.get(groupId)
+        if (!totals) {
+          totals = Array.from({ length: months.length }, () => 0)
+          totalsByGroup.set(groupId, totals)
+        }
+        totals[monthIndex] = (totals[monthIndex] ?? 0) + share.amount
       }
-      totals[monthIndex] = (totals[monthIndex] ?? 0) + lineTotal(payment)
     }
 
     const groups: GroupTotals[] = [...totalsByGroup.entries()]
@@ -107,25 +128,43 @@ export class PaymentAnalyticsUseCases {
     groupId: string,
     month: MonthPoint,
     categoryIds?: readonly string[],
-  ): Payment[] {
-    return this.getCountablePayments(categoryIds)
-      .filter(
-        (payment) =>
-          (groupBy === 'category' ? payment.categoryId : payment.ownerId) === groupId &&
-          payment.paymentDate.getFullYear() === month.year &&
-          payment.paymentDate.getMonth() === month.month,
-      )
-      .sort((a, b) => a.paymentDate.getTime() - b.paymentDate.getTime())
+  ): GroupPaymentShare[] {
+    const rows: GroupPaymentShare[] = []
+    for (const { payment, shares } of this.getCountedPayments(categoryIds)) {
+      if (
+        payment.paymentDate.getFullYear() !== month.year ||
+        payment.paymentDate.getMonth() !== month.month
+      ) {
+        continue
+      }
+      const inGroup =
+        groupBy === 'category'
+          ? shares.filter((share) => share.categoryId === groupId)
+          : payment.ownerId === groupId
+            ? shares
+            : []
+      if (inGroup.length > 0) {
+        rows.push({ payment, amount: sumAmounts(inGroup) })
+      }
+    }
+    return rows.sort((a, b) => a.payment.paymentDate.getTime() - b.payment.paymentDate.getTime())
   }
 
-  private getCountablePayments(categoryIds?: readonly string[]): Payment[] {
+  /**
+   * Non-skipped payments that count under at least one selected category. A
+   * payment with an imported invoice is split by its items' categories, so
+   * only the selected part of it is counted.
+   */
+  private getCountedPayments(categoryIds?: readonly string[]): CountedPayment[] {
     const allowedCategoryIds = categoryIds ? new Set(categoryIds) : null
-    return this.paymentRepo
-      .getAll()
-      .filter(
-        (payment) =>
-          payment.status !== 'skipped' &&
-          (!allowedCategoryIds || allowedCategoryIds.has(payment.categoryId)),
+    const counted: CountedPayment[] = []
+    for (const payment of this.paymentRepo.getAll()) {
+      if (payment.status === 'skipped') continue
+      const shares = paymentCategoryShares(payment, this.statementRepo.getById(payment.id)).filter(
+        (share) => !allowedCategoryIds || allowedCategoryIds.has(share.categoryId),
       )
+      if (shares.length > 0) counted.push({ payment, shares })
+    }
+    return counted
   }
 }

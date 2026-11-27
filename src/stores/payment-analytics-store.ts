@@ -1,11 +1,19 @@
 import { defineStore } from 'pinia'
-import type { Payment } from '@/entities'
 import { PaymentAnalyticsUseCases } from '@/usecases'
-import type { PaymentGroupBy, MonthPoint, MonthlyTotal, GroupedMonthlyTotals } from '@/usecases'
-import { getPaymentRepository } from '@/adapters/repositories/repository-provider'
+import type {
+  PaymentGroupBy,
+  MonthPoint,
+  MonthlyTotal,
+  GroupedMonthlyTotals,
+  GroupPaymentShare,
+} from '@/usecases'
+import {
+  getPaymentRepository,
+  getPaymentStatementRepository,
+} from '@/adapters/repositories/repository-provider'
 
 function createUseCases() {
-  return new PaymentAnalyticsUseCases(getPaymentRepository())
+  return new PaymentAnalyticsUseCases(getPaymentRepository(), getPaymentStatementRepository())
 }
 
 export const usePaymentAnalyticsStore = defineStore('payment-analytics', () => {
@@ -17,8 +25,9 @@ export const usePaymentAnalyticsStore = defineStore('payment-analytics', () => {
     monthCount: number,
     groupBy: PaymentGroupBy,
     categoryIds?: readonly string[],
+    referenceDate: Date = new Date(),
   ): GroupedMonthlyTotals {
-    return createUseCases().getMonthlyTotalsByGroup(monthCount, groupBy, new Date(), categoryIds)
+    return createUseCases().getMonthlyTotalsByGroup(monthCount, groupBy, referenceDate, categoryIds)
   }
 
   function getPaymentsForGroupInMonth(
@@ -26,7 +35,7 @@ export const usePaymentAnalyticsStore = defineStore('payment-analytics', () => {
     groupId: string,
     month: MonthPoint,
     categoryIds?: readonly string[],
-  ): Payment[] {
+  ): GroupPaymentShare[] {
     return createUseCases().getPaymentsForGroupInMonth(groupBy, groupId, month, categoryIds)
   }
 

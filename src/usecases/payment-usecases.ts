@@ -5,6 +5,7 @@ import type {
   PaymentTemplateRepository,
   OwnerRepository,
   PaymentCategoryRepository,
+  PaymentStatementRepository,
 } from './ports'
 import { validatePositiveAmount, validatePositiveInteger } from './validation'
 
@@ -19,6 +20,7 @@ export class PaymentUseCases {
     private templateRepo: PaymentTemplateRepository,
     private ownerRepo: OwnerRepository,
     private categoryRepo: PaymentCategoryRepository,
+    private statementRepo: PaymentStatementRepository,
   ) {}
 
   getAll(): Payment[] {
@@ -83,6 +85,10 @@ export class PaymentUseCases {
     const payment = this.paymentRepo.getById(id)
     if (!payment) {
       return { success: false, error: 'Pagamento nao encontrado.' }
+    }
+    // The imported invoice items only make sense alongside their payment.
+    if (this.statementRepo.getById(id)) {
+      this.statementRepo.delete(id)
     }
     this.paymentRepo.delete(id)
     return { success: true }

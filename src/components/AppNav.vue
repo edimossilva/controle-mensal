@@ -23,6 +23,7 @@ async function handleSignOut() {
       <div class="flex items-center gap-1 overflow-x-auto flex-1">
         <RouterLink to="/owners" class="nav-link">Titulares</RouterLink>
         <RouterLink to="/payment-categories" class="nav-link">Categorias</RouterLink>
+        <RouterLink to="/category-matches" class="nav-link">Regras</RouterLink>
         <RouterLink to="/payment-templates" class="nav-link">Modelos</RouterLink>
         <RouterLink to="/payments" class="nav-link">Pagamentos</RouterLink>
         <RouterLink to="/payment-batches" class="nav-link">Lotes</RouterLink>

@@ -3,6 +3,8 @@ export { PaymentCategoryUseCases } from './payment-category-usecases'
 export { PaymentTemplateUseCases } from './payment-template-usecases'
 export { PaymentUseCases } from './payment-usecases'
 export { PaymentBatchUseCases } from './payment-batch-usecases'
+export { PaymentStatementUseCases } from './payment-statement-usecases'
+export { CategoryMatchUseCases } from './category-match-usecases'
 export { PaymentAnalyticsUseCases } from './payment-analytics-usecases'
 export { PaymentComparisonUseCases } from './payment-comparison-usecases'
 export type {
@@ -11,6 +13,7 @@ export type {
   MonthlyTotal,
   GroupTotals,
   GroupedMonthlyTotals,
+  GroupPaymentShare,
 } from './payment-analytics-usecases'
 export type {
   ComparisonPresence,

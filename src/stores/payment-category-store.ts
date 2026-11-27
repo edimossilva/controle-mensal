@@ -3,9 +3,11 @@ import { defineStore } from 'pinia'
 import type { PaymentCategory } from '@/entities'
 import { PaymentCategoryUseCases } from '@/usecases'
 import {
+  getCategoryMatchRepository,
   getPaymentCategoryRepository,
   getPaymentTemplateRepository,
   getPaymentRepository,
+  getPaymentStatementRepository,
 } from '@/adapters/repositories/repository-provider'
 import { useNotificationStore } from './notification-store'
 
@@ -14,6 +16,8 @@ function createUseCases() {
     getPaymentCategoryRepository(),
     getPaymentTemplateRepository(),
     getPaymentRepository(),
+    getPaymentStatementRepository(),
+    getCategoryMatchRepository(),
   )
 }
 
@@ -51,5 +55,30 @@ export const usePaymentCategoryStore = defineStore('payment-category', () => {
     return result.success
   }
 
-  return { categories, error, loadAll, getById, create, update, remove }
+  /** A colour no category uses yet. */
+  function nextColor(): string {
+    return createUseCases().nextColor()
+  }
+
+  /** Recolours categories that share a colour; returns how many changed. */
+  function makeColorsUnique(): number {
+    const changed = createUseCases().makeColorsUnique()
+    loadAll()
+    useNotificationStore().success(
+      changed > 0 ? `${changed} categoria(s) com nova cor.` : 'As cores ja sao unicas.',
+    )
+    return changed
+  }
+
+  return {
+    categories,
+    error,
+    loadAll,
+    getById,
+    create,
+    update,
+    remove,
+    nextColor,
+    makeColorsUnique,
+  }
 })

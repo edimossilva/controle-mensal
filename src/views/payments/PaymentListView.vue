@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { usePaymentStore } from '@/stores/payment-store'
 import { usePaymentTemplateStore } from '@/stores/payment-template-store'
 import { useOwnerStore } from '@/stores/owner-store'
 import { usePaymentCategoryStore } from '@/stores/payment-category-store'
 import { usePaymentBatchStore } from '@/stores/payment-batch-store'
+import { usePaymentStatementStore } from '@/stores/payment-statement-store'
 import { useNotificationStore } from '@/stores/notification-store'
 import { useSortable } from '@/composables/use-sortable'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
@@ -19,6 +21,8 @@ const templateStore = usePaymentTemplateStore()
 const ownerStore = useOwnerStore()
 const categoryStore = usePaymentCategoryStore()
 const batchStore = usePaymentBatchStore()
+const statementStore = usePaymentStatementStore()
+const router = useRouter()
 const notificationStore = useNotificationStore()
 const confirmDialog = ref<InstanceType<typeof ConfirmDialog>>()
 const pendingDeleteId = ref<string>()
@@ -149,7 +153,17 @@ onMounted(() => {
   templateStore.loadAll()
   ownerStore.loadAll()
   categoryStore.loadAll()
+  statementStore.loadAll()
 })
+
+function openPayment(id: string) {
+  router.push({ name: 'payment-detail', params: { id } })
+}
+
+/** Number of invoice line items imported for each payment that has an invoice. */
+const statementItemCounts = computed(
+  () => new Map(statementStore.statements.map((s) => [s.id, s.items.length])),
+)
 
 function handleGenerate() {
   generateResult.value = null
@@ -559,8 +573,12 @@ function handleCreateBatch() {
                   </div>
                 </td>
               </tr>
-              <tr v-else :class="rowClass(payment)">
-                <td v-if="status === 'pending'" class="w-10 text-center">
+              <tr
+                v-else
+                :class="[rowClass(payment), 'cursor-pointer']"
+                @click="openPayment(payment.id)"
+              >
+                <td v-if="status === 'pending'" class="w-10 text-center" @click.stop>
                   <input
                     type="checkbox"
                     :checked="selectedPaymentIds.has(payment.id)"
@@ -568,7 +586,15 @@ function handleCreateBatch() {
                   />
                 </td>
                 <td>{{ templateName(payment.templateId) }}</td>
-                <td>{{ payment.name ?? '—' }}</td>
+                <td>
+                  {{ payment.name ?? '—' }}
+                  <span
+                    v-if="statementItemCounts.has(payment.id)"
+                    class="ml-1 text-xs text-text-muted whitespace-nowrap"
+                  >
+                    ({{ statementItemCounts.get(payment.id) }} itens)
+                  </span>
+                </td>
                 <td>
                   <span
                     class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold text-white"
@@ -583,7 +609,7 @@ function handleCreateBatch() {
                 <td>{{ formatCurrency(lineTotal(payment)) }}</td>
                 <td>{{ payment.availableDate ? formatDate(payment.availableDate) : '—' }}</td>
                 <td>{{ formatDate(payment.paymentDate) }}</td>
-                <td>
+                <td @click.stop>
                   <div class="actions">
                     <button type="button" class="btn-link" @click="togglePaid(payment)">
                       {{ payment.status === 'paid' ? 'Desfazer' : 'Pagar' }}
@@ -676,9 +702,22 @@ function handleCreateBatch() {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="payment in sortedItems" :key="payment.id" :class="rowClass(payment)">
+          <tr
+            v-for="payment in sortedItems"
+            :key="payment.id"
+            :class="[rowClass(payment), 'cursor-pointer']"
+            @click="openPayment(payment.id)"
+          >
             <td>{{ templateName(payment.templateId) }}</td>
-            <td>{{ payment.name ?? '—' }}</td>
+            <td>
+              {{ payment.name ?? '—' }}
+              <span
+                v-if="statementItemCounts.has(payment.id)"
+                class="ml-1 text-xs text-text-muted whitespace-nowrap"
+              >
+                ({{ statementItemCounts.get(payment.id) }} itens)
+              </span>
+            </td>
             <td>
               <span
                 class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold text-white"
